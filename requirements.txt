@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+pydantic>=2
+SQLAlchemy>=2
+alembic
+watchdog
+librosa
+soundfile
+mutagen
+httpx
+PyQt6
+pytest
+pytest-qt
+ruff

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dj-tango"
+version = "1.0.0"
+description = "Tango Milonga Manager"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi", "uvicorn[standard]", "pydantic>=2", "SQLAlchemy>=2", "alembic",
+  "PyQt6", "watchdog", "librosa", "soundfile", "mutagen", "httpx",
+]
+
+[project.optional-dependencies]
+dev = ["pytest-qt", "pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dj_tango = ["db/migrations/*.mako", "db/migrations/versions/*.py", "ui/resources/*.png"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]

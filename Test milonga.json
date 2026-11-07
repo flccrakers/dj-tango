@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "name": "Test milonga",
+  "venue": null,
+  "starts_at": null,
+  "language": "fr",
+  "notes": null,
+  "status": "ready",
+  "tracks": {
+    "0322fffa-f582-4876-844d-a0326dc8c86d": {
+      "path": "TANGO/CARLOS DI SARLI/1941-Zorzal-CARLOS DI SARLI-QUINTETO PIRINCHO~TROILO 29 MILONGAS-MILONGA.mp3",
+      "title": "Zorzal",
+      "artist": "Carlos Di Sarli",
+      "duration_ms": 159052
+    },
+    "0ea5354c-f605-46e5-b90b-54adfe7fa333": {
+      "path": "cortina/0-Fils de Cham-TETE-UNKNOWN-CORTINA.mp3",
+      "title": "Fils De Cham",
+      "artist": "Tété",
+      "duration_ms": 243173
+    },
+    "0eef3dff-da46-43d9-9fe4-734fbfe93a86": {
+      "path": "cortina/0-(on Va) Déconner-CHARLELIE COUTURE-UNKNOWN-CORTINA.mp3",
+      "title": "(on Va) Déconner",
+      "artist": "CharlElie Couture",
+      "duration_ms": 234448
+    },
+    "1122d15c-0022-4741-92bf-e073f8ae28b2": {
+      "path": "TANGO/CARLOS DI SARLI/1943-Yo Soy De San Telmo-CARLOS DI SARLI-CARLOS DI SARLI EL SENOR DEL TANGO-MILONGA.mp3",
+      "title": "Yo Soy De San Telmo",
+      "artist": "Carlos Di Sarli",
+      "duration_ms": 132932
+    },
+    "1f2d18f6-c839-49f8-95f0-946707fc2dd7": {
+      "path": "TANGO/ADOLFO CARABELLI/0-Natita-ADOLFO CARABELLI-UNKNOWN-VALS.mp3",
+      "title": "Natita",
+      "artist": "Adolfo Carabelli",
+      "duration_ms": 166008
+    },
+    "30c12e21-dfa3-4729-bbcc-886a443f5a4b": {
+      "path": "ALTERNATIF/CUARTETO CEDRON/1994-Au Pied Du Roc-CUARTETO CEDRON-LES MILONGAS D'ANTIGONE-ALTER-TANGO.mp3",
+      "title": "Au Pied Du Roc",
+      "artist": "Cuarteto Cedron",
+      "duration_ms": 156348
+    },
+    "59746cd2-c1fc-4bfa-a488-a1946c0e5a4e": {
+      "path": "TANGO/ADOLFO CARABELLI/0-Felicia-ADOLFO CARABELLI-UNKNOWN-TANGO.mp3",
+      "title": "Felicia",
+      "artist": "Adolfo Carabelli",
+      "duration_ms": 153066
+    },
+    "693f2978-5e46-4746-8741-9e5e70fcf27f": {
+      "path": "ALTERNATIF/CUARTETO CEDRON/1994-Milonga De Ceux Qui Ne Craignent Plus Rien-CUARTETO CEDRON-LES MILONGAS D'ANTIGONE-ALTER-TANGO.mp3",
+      "title": "Milonga De Ceux Qui Ne Craignent Plus Rien",
+      "artist": "Cuarteto Cedron",
+      "duration_ms": 131505
+    },
+    "73e42fe2-59a2-46be-869d-3b500f15a850": {
+      "path": "TANGO/ADOLFO CARABELLI/0-Inspiración-ADOLFO CARABELLI-UNKNOWN-TANGO.mp3",
+      "title": "Inspiración",
+      "artist": "Adolfo Carabelli",
+      "duration_ms": 197017
+    },
+    "84199e23-dfad-40a7-99a6-1fbc654f07bd": {
+      "path": "TANGO/CARLOS DI SARLI/1941-La Mulateada-CARLOS DI SARLI-MILONGAS AND VALSES-MILONGA.mp3",
+      "title": "La Mulateada",
+      "artist": "Carlos Di Sarli",
+      "duration_ms": 142023
+    },
+    "98f449f5-3a55-45e9-a436-b76cd53e5bc0": {
+      "path": "ALTERNATIF/GIDI GOV, RONA KENAN/0-Ha'rikud Ha'muzar Shel Ha'lev-GIDI GOV, RONA KENAN-UNKNOWN-ALTER-VALS.mp3",
+      "title": "Ha'rikud Ha'muzar Shel Ha'lev",
+      "artist": "GIDI GOV, RONA KENAN",
+      "duration_ms": 183762
+    },
+    "a6fad391-fac6-46b4-afa4-7d79caaf51de": {
+      "path": "TANGO/ADOLFO CARABELLI/0-La Fuente_2-ADOLFO CARABELLI-UNKNOWN-TANGO.mp3",
+      "title": "La Fuente",
+      "artist": "Adolfo Carabelli",
+      "duration_ms": 155475
+    },
+    "aca1766f-4df8-4f49-9396-5b7f4a8c4e26": {
+      "path": "cortina/0-Mess Around-ARTISTE INCONNU-UNKNOWN-CORTINA.flac",
+      "title": "Mess Around",
+      "artist": "Artiste Inconnu",
+      "duration_ms": 158035
+    },
+    "d7e3e002-bf2f-4f94-b686-d9fff46df7d3": {
+      "path": "ALTERNATIF/MANSFIELD TYA/2006-Mon Amoureuse-MANSFIELD TYA-UNKNOWN-ALTER-VALS.mp3",
+      "title": "Mon Amoureuse",
+      "artist": "Mansfield TYA",
+      "duration_ms": 142220
+    },
+    "dae73584-14d4-4931-b739-fb90bf9ff2c5": {
+      "path": "TANGO/ADOLFO CARABELLI/0-CANTANDO-ADOLFO CARABELLI-UNKNOWN-TANGO (Conflit de casse).mp3",
+      "title": "Cantando",
+      "artist": "Adolfo Carabelli",
+      "duration_ms": 158381
+    },
+    "e2cb04c4-452b-43b5-b8de-783c2d4e9a32": {
+      "path": "ALTERNATIF/CUARTETO CEDRON/1994-Milonga De Bacchus-CUARTETO CEDRON-LES MILONGAS D'ANTIGONE-ALTER-TANGO.mp3",
+      "title": "Milonga De Bacchus",
+      "artist": "Cuarteto Cedron",
+      "duration_ms": 197438
+    },
+    "e47d50c8-9f1b-408f-8b71-7c018816da7f": {
+      "path": "ALTERNATIF/CUARTETO CEDRON/1994-Milonga D'antigone-CUARTETO CEDRON-LES MILONGAS D'ANTIGONE-ALTER-TANGO.mp3",
+      "title": "Milonga D'antigone",
+      "artist": "Cuarteto Cedron",
+      "duration_ms": 178082
+    }
+  },
+  "tandas": [
+    {
+      "kind": "vals",
+      "label": null,
+      "color": null,
+      "locked": false,
+      "track_ids": [
+        "98f449f5-3a55-45e9-a436-b76cd53e5bc0",
+        "d7e3e002-bf2f-4f94-b686-d9fff46df7d3",
+        "1f2d18f6-c839-49f8-95f0-946707fc2dd7"
+      ]
+    },
+    {
+      "kind": "cortina",
+      "label": null,
+      "color": null,
+      "locked": false,
+      "track_ids": [
+        "aca1766f-4df8-4f49-9396-5b7f4a8c4e26"
+      ]
+    },
+    {
+      "kind": "tango",
+      "label": null,
+      "color": null,
+      "locked": false,
+      "track_ids": [
+        "30c12e21-dfa3-4729-bbcc-886a443f5a4b",
+        "e47d50c8-9f1b-408f-8b71-7c018816da7f",
+        "e2cb04c4-452b-43b5-b8de-783c2d4e9a32",
+        "693f2978-5e46-4746-8741-9e5e70fcf27f"
+      ]
+    },
+    {
+      "kind": "cortina",
+      "label": null,
+      "color": null,
+      "locked": false,
+      "track_ids": [
+        "0eef3dff-da46-43d9-9fe4-734fbfe93a86"
+      ]
+    },
+    {
+      "kind": "tango",
+      "label": null,
+      "color": null,
+      "locked": false,
+      "track_ids": [
+        "dae73584-14d4-4931-b739-fb90bf9ff2c5",
+        "59746cd2-c1fc-4bfa-a488-a1946c0e5a4e",
+        "73e42fe2-59a2-46be-869d-3b500f15a850",
+        "a6fad391-fac6-46b4-afa4-7d79caaf51de"
+      ]
+    },
+    {
+      "kind": "cortina",
+      "label": null,
+      "color": null,
+      "locked": false,
+      "track_ids": [
+        "0ea5354c-f605-46e5-b90b-54adfe7fa333"
+      ]
+    },
+    {
+      "kind": "milonga",
+      "label": null,
+      "color": null,
+      "locked": false,
+      "track_ids": [
+        "1122d15c-0022-4741-92bf-e073f8ae28b2",
+        "84199e23-dfad-40a7-99a6-1fbc654f07bd",
+        "0322fffa-f582-4876-844d-a0326dc8c86d"
+      ]
+    }
+  ]
+}

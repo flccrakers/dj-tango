@@ -11,6 +11,7 @@ class ScanMonitor(QObject):
     status = pyqtSignal(str)          # text for the status bar ("" = clear)
     scan_active = pyqtSignal(bool)    # a scan is running (button state)
     library_changed = pyqtSignal()    # tracks were added / changed: reload the list
+    suggestions_ready = pyqtSignal(int)   # n tracks with year suggestions to review
 
     def __init__(self, api, tr, parent: QObject | None = None):
         super().__init__(parent)
@@ -18,6 +19,10 @@ class ScanMonitor(QObject):
         self.last_id = 0
         self.active = False
         self.analyzing = 0              # queued - finished
+        self.batch_total = 0            # queued in the current batch
+        self.batch_done = 0
+        self.batch_years = 0            # years found on Discogs in the batch
+        self.batch_suggestions = 0      # tracks with year suggestions to choose from
         self._busy = False
         self._silent = False
         self._timer = QTimer(self)
@@ -107,20 +112,44 @@ class ScanMonitor(QObject):
             reason = d.get("reason", "")
             self._say(tr("scan.folder_not_found") if reason == "folder_not_found"
                              else tr("scan.failed", reason=reason))
+        elif kind == "analysis.discogs_failed":
+            self._say(tr("scan.discogs_failed", reason=d.get("reason", "")))
+            self._hold_then_clear(8000)
         elif kind == "analysis.queued":
+            if self.analyzing == 0:
+                self.batch_total = self.batch_done = self.batch_years = self.batch_suggestions = 0
             self.analyzing += 1
+            self.batch_total += 1
+        elif kind in ("analysis.started", "analysis.step"):
+            if not self.active:
+                key = {"audio": "scan.analysis_audio", "discogs": "scan.analysis_discogs"}.get(
+                    d.get("step"), "scan.analysis_started")
+                self._clear.stop()
+                self._say(tr(key, name=d.get("name", ""), done=self.batch_done + 1,
+                             total=max(self.batch_total, self.batch_done + 1)))
         elif kind in ("analysis.done", "analysis.failed", "analysis.skipped"):
             before = self.analyzing
             self.analyzing = max(0, self.analyzing - 1)
+            if before > 0:
+                self.batch_done += 1
+            if kind == "analysis.done" and d.get("year_status") == "found":
+                self.batch_years += 1
+            if kind == "analysis.done" and d.get("year_status") == "candidates":
+                self.batch_suggestions += 1
             if not self.active and before > 0:          # only report analyses we know were queued
                 if self.analyzing:
                     self._say(tr("scan.analyzing", n=self.analyzing))
                 else:
-                    self._say(tr("scan.analysis_done"))
+                    self._say(self._summary(kind, d))
                     self._changed()
-                    self._hold_then_clear(8000)
+                    if self.batch_suggestions and not self._silent:
+                        self.suggestions_ready.emit(self.batch_suggestions)
+                    self._hold_then_clear(10000)
             if kind == "analysis.done" and before > 0 and self.analyzing % 25 == 0:
                 self._changed()
+        elif kind == "analysis.discogs_failed":
+            self._say(tr("scan.discogs_failed", reason=d.get("reason", "")))
+            self._hold_then_clear(8000)
         elif kind in ("library.upserted", "library.moved", "library.missing"):
             self._changed()                       # watcher: a file appeared/left
             self._say(tr("scan." + kind.split(".", 1)[1], file=_name(d)))
@@ -128,6 +157,30 @@ class ScanMonitor(QObject):
         elif kind == "library.watch_failed":
             self._say(tr("scan.watch_failed"))
             self._hold_then_clear(10000)
+
+    def _summary(self, kind: str, d: dict) -> str:
+        """Final status line of an analysis batch (detailed when a single track was analysed)."""
+        tr = self.t.tr
+        if kind != "analysis.done" or self.batch_total != 1:
+            if self.batch_total > 1:
+                extra = tr("scan.analysis_summary_suggestions", n=self.batch_suggestions) \
+                    if self.batch_suggestions else ""
+                return tr("scan.analysis_summary", n=self.batch_total, years=self.batch_years) + extra
+            return tr("scan.analysis_done")
+        st = d.get("year_status", "not_needed")
+        if st == "candidates":
+            detail = tr("scan.year_candidates", n=d.get("candidates", 0))
+        elif st == "found":
+            detail = tr("scan.year_found", year=d.get("year"))
+        elif st == "not_found":
+            detail = tr("scan.year_not_found")
+        elif st == "no_token":
+            detail = tr("scan.year_no_token")
+        elif st == "error":
+            detail = tr("scan.discogs_failed", reason=d.get("year_error", ""))
+        else:
+            detail = tr("scan.year_not_needed")
+        return tr("scan.analysis_one", name=d.get("name", ""), detail=detail)
 
     def _set_active(self, on: bool) -> None:
         if on != self.active:

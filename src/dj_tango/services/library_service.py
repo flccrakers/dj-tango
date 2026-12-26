@@ -171,3 +171,42 @@ class LibraryService:
             used = select(TandaTrack.track_id)
             res = s.execute(delete(Track).where(Track.missing.is_(True), Track.id.not_in(used)))
             return res.rowcount or 0
+
+    def delete_tracks(self, ids: list[str], root: str | Path | None) -> dict:
+        """Delete files from disk, then their rows (and their places in tandas)."""
+        from sqlalchemy import delete, select, update
+
+        from dj_tango.db.models import TandaTrack
+
+        deleted: list[str] = []
+        failed: list[dict] = []
+        for tid in dict.fromkeys(ids):
+            with self.sf() as s:
+                t = TrackRepository(s).get(tid)
+                path = t.path if t else None
+            if path is None:
+                failed.append({"id": tid, "reason": "not_found"})
+                continue
+            try:
+                if root is None:
+                    raise ValidationFailed("no music root", "path_outside_root")
+                real = validate_inside_root(path, root)
+                if real.exists():
+                    real.unlink()
+            except ValidationFailed as exc:
+                failed.append({"id": tid, "reason": "path_outside_root"})
+                continue
+            except OSError:
+                failed.append({"id": tid, "reason": "delete_failed"})
+                continue
+            with self.sf() as s, s.begin():
+                tandas = set(s.scalars(select(TandaTrack.tanda_id).where(TandaTrack.track_id == tid)))
+                s.execute(delete(TandaTrack).where(TandaTrack.track_id == tid))
+                for tanda_id in tandas:       # close the gap left in each tanda
+                    items = s.scalars(select(TandaTrack).where(TandaTrack.tanda_id == tanda_id)
+                                      .order_by(TandaTrack.position)).all()
+                    for i, it in enumerate(items):
+                        it.position = i
+                s.execute(delete(Track).where(Track.id == tid))
+            deleted.append(tid)
+        return {"deleted": deleted, "failed": failed}

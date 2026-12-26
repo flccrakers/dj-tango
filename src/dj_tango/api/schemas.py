@@ -113,6 +113,45 @@ class TagUpdateReport(BaseModel):
     failed: list[TagFailure]
 
 
+class YearCandidate(BaseModel):
+    artist: str
+    title: str
+    year: int
+    score: float
+    same_artist: bool = False
+
+
+class YearSuggestion(BaseModel):
+    id: str
+    title: str | None
+    artist: str | None
+    path: str
+    candidates: list[YearCandidate]
+
+
+class YearSuggestionList(BaseModel):
+    items: list[YearSuggestion]
+
+
+class SuggestionDismissBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ids: list[str] = Field(min_length=1, max_length=500)
+
+
+class SuggestionDismissReport(BaseModel):
+    dismissed: int
+
+
+class TrackDeleteBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ids: list[str] = Field(min_length=1, max_length=500)
+
+
+class TrackDeleteReport(BaseModel):
+    deleted: list[str]
+    failed: list[TagFailure]
+
+
 class AnalyzeAccepted(BaseModel):
     track_id: str
     queued: bool

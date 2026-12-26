@@ -112,6 +112,14 @@ def analyze_file(path: Path | str) -> AnalysisFeatures:
     )
 
 
+def has_valid_date(raw: str | None) -> bool:
+    """False for an empty date or a placeholder such as 0000 / 0000-00-00."""
+    import re
+
+    m = re.match(r"^\s*(\d{4})", raw or "")
+    return bool(m) and int(m.group(1)) >= 1000
+
+
 def clean_date(raw: str | None) -> str | None:
     """Keep what the tag holds (year, YYYY-MM or YYYY-MM-DD); drop time parts and junk."""
     import re
@@ -120,6 +128,8 @@ def clean_date(raw: str | None) -> str | None:
         return None
     m = re.match(r"^\s*(\d{4})(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?", raw)
     if not m:
+        return None
+    if int(m.group(1)) < 1000:
         return None
     parts = [m.group(1)] + [f"{int(g):02d}" for g in m.groups()[1:] if g]
     return "-".join(parts)

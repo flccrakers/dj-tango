@@ -53,7 +53,7 @@ def test_new_files_appear_after_a_rescan(client, container, library):
     assert total() == 7
     ev = _types(client, last)
     kinds = [k for k, _ in ev]
-    assert kinds[0] == "scan.started" and "scan.progress" in kinds and kinds[-1] in ("scan.finished", "analysis.queued", "analysis.done")
+    assert kinds[0] == "scan.started" and "scan.progress" in kinds and (kinds[-1] in ("scan.finished", "analysis.queued", "analysis.done") or kinds[-1].startswith("analysis."))
     fin = next(d for k, d in ev if k == "scan.finished")
     assert fin["seen"] == 7 and fin["added"] == 4 and fin["missing"] == 0 and fin["queued"] >= 4
     prog = [d for k, d in ev if k == "scan.progress"]
@@ -398,3 +398,67 @@ def test_ui_list_shows_new_tracks_last(qtbot, api, container, library):
     qtbot.waitUntil(lambda: win.library.table.rowCount() == 5, timeout=15000)
     titles = [win.library.table.item(r, 0).text() for r in range(5)]
     assert titles == ["old0", "old1", "old2", "aaa", "bbb"]
+
+
+def _monitor():
+    from dj_tango.i18n.catalog import Translator
+    from dj_tango.ui.scan_monitor import ScanMonitor
+    m = ScanMonitor(type("A", (), {"get": lambda *a, **k: None})(), Translator("en"))
+    out = []
+    m.status.connect(out.append)
+    return m, out
+
+
+def _ev(i, kind, **data):
+    return {"id": i, "type": kind, "at": "", "data": data}
+
+
+def test_monitor_describes_each_step_of_a_single_analysis():
+    m, out = _monitor()
+    m.handle(_ev(1, "analysis.queued"))
+    m.handle(_ev(2, "analysis.started", name="Di Sarli - Poema"))
+    m.handle(_ev(3, "analysis.step", name="Di Sarli - Poema", step="audio"))
+    m.handle(_ev(4, "analysis.step", name="Di Sarli - Poema", step="discogs"))
+    m.handle(_ev(5, "analysis.done", name="Di Sarli - Poema", year=1938, year_status="found", year_error=""))
+    assert "starting" in out[0] and "1/1" in out[0] and "Poema" in out[0]
+    assert "audio" in out[1] and "Discogs" in out[2]
+    assert out[-1] == "Analysis finished: Di Sarli - Poema - year 1938 found on Discogs"
+
+
+@pytest.mark.parametrize("status,expected", [
+    ("not_found", "year not found on Discogs"), ("no_token", "no Discogs token set (Settings)"),
+    ("not_needed", "date already set"), ("error", "Discogs lookup failed (http_401)")])
+def test_monitor_final_message_explains_the_year_result(status, expected):
+    m, out = _monitor()
+    m.handle(_ev(1, "analysis.queued"))
+    m.handle(_ev(2, "analysis.done", name="X", year_status=status, year_error="http_401"))
+    assert expected in out[-1]
+
+
+def test_monitor_batch_summary_and_progress():
+    m, out = _monitor()
+    for i in range(3):
+        m.handle(_ev(i, "analysis.queued"))
+    m.handle(_ev(10, "analysis.started", name="A"))
+    assert "1/3" in out[-1]
+    m.handle(_ev(11, "analysis.done", name="A", year_status="found", year=1940))
+    assert out[-1] == "Analyzing audio: 2 left"
+    m.handle(_ev(12, "analysis.done", name="B", year_status="not_found"))
+    m.handle(_ev(13, "analysis.done", name="C", year_status="found", year=1941))
+    assert out[-1] == "Analysis finished: 3 tracks, 2 year(s) found on Discogs"
+
+
+def test_analysis_service_publishes_progress_events(container, tracks):
+    ids, _ = tracks
+    container.analysis._token = lambda: "tok"
+    container.analysis._year = lambda a, t, k: 1938
+    from dj_tango.db.models import Track
+    with container.sf() as s, s.begin():
+        t = s.get(Track, ids[0])
+        t.artist, t.title, t.date = "A", "B", None
+    container.analysis.run(ids[0])
+    ev = [e for e in container.events.since(0) if e["type"].startswith("analysis.")]
+    kinds = [(e["type"], e["data"].get("step")) for e in ev]
+    assert kinds == [("analysis.started", None), ("analysis.step", "audio"),
+                     ("analysis.step", "discogs"), ("analysis.done", None)]
+    assert ev[-1]["data"]["year"] == 1938 and ev[-1]["data"]["year_status"] == "found"

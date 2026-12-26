@@ -71,6 +71,11 @@ class TagService:
                     t.fingerprint = file_fingerprint(t.path)
             for key, value in changes.items():
                 setattr(t, key, value if value not in ("",) else None)
+            if "discogs_candidates" in (t.meta_json or "") and "date" in changes and changes["date"]:
+                meta = json.loads(t.meta_json or "{}")
+                meta.pop("discogs_candidates", None)       # resolved: forget the search state
+                meta.pop("discogs_checked", None)
+                t.meta_json = json.dumps(meta)
             s.add(AuditEvent(action="track.tags", entity="track", entity_id=t.id,
                              detail_json=json.dumps({"fields": sorted(changes)})))
             s.flush()

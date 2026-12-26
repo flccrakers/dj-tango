@@ -142,7 +142,8 @@ def build_container(db_path: Path | str | None = None, *, with_logging: bool = T
     with sf() as s:
         cfg = SettingsService(s).get()
     library = LibraryService(sf)
-    analysis = AnalysisService(sf, events, cfg.audio.max_workers, analyze_fn)
+    analysis = AnalysisService(sf, events, cfg.audio.max_workers, analyze_fn,
+                               token_fn=lambda: _load_settings(sf).discogs.token)
     milongas = MilongaService(sf, lambda: _load_settings(sf))
     watcher = LibraryWatcher(
         library, on_track=analysis.submit, debounce_ms=cfg.watcher.debounce_ms,

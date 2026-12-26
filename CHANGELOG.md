@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.4.0
+
+- Fenêtre des propositions d'année : bouton « Tout ignorer (garder les dates actuelles) ». Aucune date ni aucun artiste n'est modifié et toutes les propositions en attente sont oubliées.
+
+## 1.3.1
+
+- Identifiant du bundle macOS : `org.djtango.manager` devient `org.milongeria.app` (`packaging/dj_tango.spec`). Aucun build macOS n'ayant encore été distribué, aucune préférence existante n'est perdue.
+
+## 1.3.0
+
+- Le logiciel s'appelle désormais **Milongería** (anciennement « Tango Milonga Manager »). Dans l'interface (titre de la fenêtre, nom d'application, entrée de menu Linux, nom affiché macOS) le nom garde l'accent ; dans les fichiers et les chemins il s'écrit `Milongeria` : exécutable `Milongeria` / `Milongeria.exe` / `Milongeria.app`, paquet `milongeria` (`.deb`), `Milongeria-<version>-setup.exe`, `Milongeria-<version>-<arch>.dmg`, `milongeria.desktop`. Le paquet Python (`dj_tango`) et le dossier de données (`dj-tango`) ne changent pas, pour conserver les bibliothèques existantes. Désinstaller l'ancien paquet `tango-milonga-manager` avant d'installer `milongeria`.
+
+## 1.2.0
+
+- Zoom global des listes de musique (bibliothèque, tandas et liste des milongas de l'éditeur, liste de l'onglet Milonga) : Ctrl + molette sur une liste, Ctrl++ / Ctrl+- / Ctrl+0 (menu Affichage), ou réglage « Zoom des listes de musique » dans les Paramètres (`ui.list_zoom`, 50 à 300 %, 100 par défaut). Le texte, la hauteur des lignes et la largeur des colonnes suivent ; la valeur est mémorisée.
+
+## 1.1.0
+
+- Numéro de version affiché dans le titre de la fenêtre (`Milongería v1.1.0`), voir `agent.md` pour la règle de numérotation.
+- Durée totale de la milonga affichée en heures:minutes:secondes (`2:15:20`).
+- Menu clic droit « Supprimer la musique » dans la bibliothèque : confirmation, suppression du fichier sur le disque et de la base (`POST /tracks/delete`).
+- Année via Discogs lors de l'analyse (jeton dans les Paramètres, `discogs.token`), message détaillé dans la barre d'état à chaque étape de l'analyse.
+- Année Discogs plus fiable : cascade de 6 requêtes au plus (textes normalisés : parenthèses, numéros de piste,
+  « Orquesta… », accents ; recherche libre ; mot le plus distinctif du titre), sans cache. Si seul un autre
+  orchestre ou un titre proche est trouvé, rien n'est écrit : un bouton dans la barre d'état ouvre une fenêtre pour
+  choisir la proposition (année seule ou année et artiste). Routes `GET /tracks/year-suggestions` et `POST .../dismiss`.
+- Lecture : le son survit à un changement de sortie audio (écran remis en veille puis réveillé, périphérique changé dans
+  le système, serveur de son relancé). `QtBackend` écoute `QMediaDevices.audioOutputsChanged`, reconstruit alors le
+  `QAudioOutput` sur le périphérique par défaut et reprend le morceau à la même position (pause respectée). Une erreur
+  de lecture ou une position figée plus de 3 s déclenche la même reconstruction, une fois par morceau ; la seconde
+  erreur est signalée. Tout est écrit dans `dj-tango.log` (logger `dj_tango.audio`).
+
 ## 1.0.0
 
 - Bibliothèque : tri croissant / décroissant en cliquant sur l'en-tête d'une colonne (API `GET /tracks?sort=&order=`,

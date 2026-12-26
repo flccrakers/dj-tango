@@ -14,7 +14,7 @@ thread.start()
 
 ## Endpoints et logique métier
 
-Les routes `/tracks` délèguent à `TrackService.search`, filtrent par texte, type, BPM et état d’analyse, puis renvoient pagination et `total`. Le tri est optionnel : `sort` (`title`, `artist`, `date`, `kind`, `bpm`, `energy`, `key`, `duration`, `lead`, `trail`, `status`) et `order` (`asc` par défaut, ou `desc`). Le texte se compare sans tenir compte de la casse, les valeurs vides sont toujours en dernier, et sans `sort` l'ordre reste celui d'ajout. Une colonne inconnue renvoie 400. `/milongas` utilise une transaction pour créer la milonga et ses tandas. `/reorder` vérifie qu’une permutation contient chaque position exactement une fois.
+Les routes `/tracks` délèguent à `TrackService.search`, filtrent par texte, type, BPM et état d’analyse, puis renvoient pagination et `total`. Le tri est optionnel : `sort` (`title`, `artist`, `date`, `kind`, `bpm`, `energy`, `key`, `duration`, `lead`, `trail`, `status`) et `order` (`asc` par défaut, ou `desc`). Le texte se compare sans tenir compte de la casse, les valeurs vides sont toujours en dernier, et sans `sort` l'ordre reste celui d'ajout. Une colonne inconnue renvoie 400. `POST /tracks/delete` supprime d'abord le fichier (chemin résolu et vérifié sous `music_root`, un fichier déjà absent est toléré), puis dans une transaction les `tanda_tracks` concernés (positions recompactées) et la ligne `tracks` ; l'analyse en cours est annulée. `/milongas` utilise une transaction pour créer la milonga et ses tandas. `/reorder` vérifie qu’une permutation contient chaque position exactement une fois.
 
 Les exports sont écrits dans un fichier temporaire du même volume, puis renommés. Les chemins M3U sont relatifs à la racine choisie quand cela est possible.
 

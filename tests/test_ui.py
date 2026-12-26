@@ -1869,3 +1869,167 @@ def test_track_gap_setting_flows_from_settings_to_the_player_and_total(qtbot, ap
     # a pause after each audio track that has something after it: 3 tangos + the first vals = 4
     # (the silent cortina is already a pause; nothing follows the last vals)
     assert with_gap - tot() == 4 * 2 * 1000
+
+
+def test_discogs_token_field_in_settings(qtbot, api, container, tracks):
+    win = _ws(qtbot, api, container, tracks)
+    s = win.settings
+    assert s.discogs_token.echoMode() == s.discogs_token.EchoMode.Password
+    s.discogs_token.setText("  secret  ")
+    assert s.collect()["discogs"] == {"token": "secret"}
+    s.save()
+    qtbot.waitUntil(lambda: container.settings().discogs.token == "secret", timeout=5000)
+    s.reset_defaults()
+    qtbot.waitUntil(lambda: container.settings().discogs.token == "" and s.discogs_token.text() == "",
+                    timeout=5000)
+
+
+def _delete_with_answer(qtbot, win, accept: bool):
+    """Open the confirmation of delete_selected(), answer it from a timer, return the dialog text."""
+    from PyQt6.QtCore import QTimer
+    from PyQt6.QtWidgets import QApplication, QMessageBox
+    seen = {}
+
+    def answer():
+        box = next(w for w in QApplication.topLevelWidgets() if isinstance(w, QMessageBox) and w.isVisible())
+        seen["text"] = box.text()
+        seen["default"] = box.defaultButton().text()
+        want = win.t.tr("track.delete") if accept else win.t.tr("common.cancel")
+        next(b for b in box.buttons() if b.text() == want).click()
+
+    QTimer.singleShot(200, answer)
+    win.library.delete_selected()
+    return seen
+
+
+def test_delete_track_from_the_list_asks_confirmation(qtbot, api, container, tracks):
+    from PyQt6.QtCore import QItemSelectionModel
+    from dj_tango.db.models import Track
+    from dj_tango.db.repositories import SettingsRepository
+    ids, _ = tracks
+    win = _ws(qtbot, api, container, tracks)
+    lib = win.library
+    with container.sf() as s, s.begin():
+        root = os.path.dirname(s.get(Track, ids[0]).path)
+        SettingsRepository(s).save({"music_root": root})
+    qtbot.wait(300)                                               # let the startup refreshes settle
+    lib.table.setFocus()
+    lib.table.clearSelection()
+    lib.table.setCurrentCell(0, 0)
+    lib.table.selectionModel().select(
+        lib.table.model().index(0, 0),
+        QItemSelectionModel.SelectionFlag.ClearAndSelect | QItemSelectionModel.SelectionFlag.Rows)
+    assert len(lib.selected_tracks()) == 1
+    victim = lib.selected_tracks()[0]
+    menu_labels = []
+    from PyQt6.QtWidgets import QMenu
+    orig = QMenu.exec
+    QMenu.exec = lambda self, *a: menu_labels.extend(a.text() for a in self.actions())
+    try:
+        lib._menu(lib.table.visualRect(lib.table.model().index(0, 0)).center())
+    finally:
+        QMenu.exec = orig
+    assert win.t.tr("track.delete") in menu_labels
+
+    seen = _delete_with_answer(qtbot, win, accept=False)          # cancel: nothing happens
+    assert seen["default"] == win.t.tr("common.cancel") and victim["title"] in seen["text"]
+    qtbot.wait(150)
+    assert os.path.exists(victim["path"]) and len(lib.rows) == 6
+
+    _delete_with_answer(qtbot, win, accept=True)                  # confirm: file + row gone
+    qtbot.waitUntil(lambda: len(lib.rows) == 5, timeout=5000)
+    assert not os.path.exists(victim["path"])
+    assert all(r["id"] != victim["id"] for r in lib.rows)
+    with container.sf() as s:
+        assert s.get(Track, victim["id"]) is None
+
+
+def test_analyze_click_shows_a_message_immediately(qtbot, api, container, tracks):
+    win = _ws(qtbot, api, container, tracks)
+    win.library.table.selectAll()
+    n = len(win.library.selected_tracks())
+    assert n > 0
+    win.library.analyze_selected()                       # no waiting for the server
+    assert win.activity.text() == win.t.tr("scan.analysis_requested", n=n)
+
+
+def test_milonga_total_is_shown_in_hours_minutes_seconds():
+    from dj_tango.ui.library_view import fmt_hms, fmt_ms
+    assert fmt_hms(8_120_000) == "2:15:20" and fmt_hms(2_700_000) == "0:45:00"
+    assert fmt_hms(3_599_000) == "0:59:59" and fmt_hms(3_600_000) == "1:00:00"
+    assert fmt_hms(None) == "-" and fmt_hms(0) == "-"
+    assert fmt_ms(8_120_000) == "135:20"                       # tracks and tandas keep m:ss
+
+
+def test_window_title_shows_the_version(qtbot, api, server):
+    from dj_tango import __version__
+    win = MainWindow(api, Translator("fr"), FakeBackend())
+    qtbot.addWidget(win)
+    assert win.windowTitle() == f"Milongería v{__version__}"
+
+
+def _sizes(win):
+    return (win.library.table.font().pointSizeF(), win.editor.tlist.font().pointSizeF(),
+            win.editor.mlist.font().pointSizeF(), win.player.listw.font().pointSizeF())
+
+
+def test_zoom_applies_to_every_music_list_and_is_saved(qtbot, api, container, tracks):
+    win = _ws(qtbot, api, container, tracks)
+    base = _sizes(win)
+    row0 = win.library.table.verticalHeader().defaultSectionSize()
+    win.zoom_lists(+50)                                          # 150 %
+    assert win.list_zoom == 150
+    big = _sizes(win)
+    assert all(b > a for a, b in zip(base, big))
+    assert abs(big[0] / base[0] - 1.5) < 0.05
+    assert win.library.table.verticalHeader().defaultSectionSize() == round(row0 * 1.5)
+    assert win.editor.tlist._row_height() > 0
+    assert win.player.listw.item(0) is None or win.player.listw.item(0).sizeHint().height() >= 30
+    assert win.settings.zoom.value() == 150
+    qtbot.waitUntil(lambda: container.settings().ui.list_zoom == 150, timeout=5000)
+    win.zoom_lists(0)
+    assert win.list_zoom == 100 and _sizes(win) == base
+
+
+def test_zoom_is_limited_and_follows_the_setting(qtbot, api, container, tracks):
+    win = _ws(qtbot, api, container, tracks)
+    for _ in range(40):
+        win.zoom_lists(+10)
+    assert win.list_zoom == 300
+    for _ in range(40):
+        win.zoom_lists(-10)
+    assert win.list_zoom == 50
+    win.settings.zoom.setValue(200)
+    win.settings.save()
+    qtbot.waitUntil(lambda: win.list_zoom == 200, timeout=5000)
+
+
+def test_ctrl_wheel_on_a_list_zooms_but_a_plain_wheel_does_not(qtbot, api, container, tracks):
+    from PyQt6.QtCore import QPoint, QPointF
+    from PyQt6.QtGui import QWheelEvent
+    from PyQt6.QtWidgets import QApplication
+    win = _ws(qtbot, api, container, tracks)
+    vp = win.library.table.viewport()
+
+    def wheel(mod, dy=120):
+        ev = QWheelEvent(QPointF(10, 10), QPointF(10, 10), QPoint(0, 0), QPoint(0, dy), Qt.MouseButton.NoButton,
+                         mod, Qt.ScrollPhase.NoScrollPhase, False)
+        QApplication.sendEvent(vp, ev)
+
+    wheel(Qt.KeyboardModifier.NoModifier)
+    assert win.list_zoom == 100
+    wheel(Qt.KeyboardModifier.ControlModifier)
+    assert win.list_zoom == 110
+    wheel(Qt.KeyboardModifier.ControlModifier, -120)
+    wheel(Qt.KeyboardModifier.ControlModifier, -120)
+    assert win.list_zoom == 90
+
+
+def test_zoom_menu_actions_have_shortcuts(qtbot, api, server):
+    win = MainWindow(api, Translator("fr"), FakeBackend())
+    qtbot.addWidget(win)
+    keys = {k: [s.toString() for s in win.actions_map[k].shortcuts()] for k in ("zoom_in", "zoom_out", "zoom_reset")}
+    assert "Ctrl++" in keys["zoom_in"] and keys["zoom_out"] == ["Ctrl+-"] and keys["zoom_reset"] == ["Ctrl+0"]
+    assert win.actions_map["zoom_in"].text() == "Agrandir les listes"
+    win.actions_map["zoom_in"].trigger()
+    assert win.list_zoom == 110

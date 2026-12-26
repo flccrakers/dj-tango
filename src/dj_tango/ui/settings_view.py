@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (
     QCheckBox, QSpinBox, QVBoxLayout, QWidget,
 )
 
+from dj_tango.config import ZOOM_MAX, ZOOM_MIN, ZOOM_STEP
 from dj_tango.i18n.catalog import LANGUAGES
 from dj_tango.ui import screens as screens_mod
 from dj_tango.ui import theme
@@ -17,6 +18,7 @@ NATIVE = {"fr": "Français", "en": "English", "es": "Español", "it": "Italiano"
 class SettingsView(QWidget):
     settings_applied = pyqtSignal(dict)
     message = pyqtSignal(str)
+    saving = pyqtSignal()               # the user validates the form: a pending wheel-zoom save is void
 
     def __init__(self, api, tr, parent: QWidget | None = None):
         super().__init__(parent)
@@ -35,6 +37,12 @@ class SettingsView(QWidget):
         self.workers.setRange(1, 8)
         self.debounce.setRange(100, 5000)
         self.debounce.setSingleStep(100)
+        self.zoom = QSpinBox()
+        self.zoom.setRange(ZOOM_MIN, ZOOM_MAX)
+        self.zoom.setSingleStep(ZOOM_STEP)
+        self.zoom.setSuffix(" %")
+        self.discogs_token = QLineEdit()
+        self.discogs_token.setEchoMode(QLineEdit.EchoMode.Password)
         self.sat_screen = QComboBox()
         self.sat_full = QCheckBox()
         self.color_btns: dict[str, QPushButton] = {}
@@ -63,6 +71,8 @@ class SettingsView(QWidget):
         add("settings.track_gap", self.gap)
         add("settings.workers", self.workers)
         add("settings.debounce", self.debounce)
+        add("settings.list_zoom", self.zoom)
+        add("settings.discogs_token", self.discogs_token)
         add("settings.satellite_screen", self.sat_screen)
         add("settings.satellite_full", self.sat_full)
         for kind in theme.DEFAULT_COLORS:
@@ -105,6 +115,7 @@ class SettingsView(QWidget):
         for key, lbl in self.labels.items():
             lbl.setText(tr(key))
         self.btn_browse.setText(tr("settings.browse"))
+        self.discogs_token.setPlaceholderText(tr("settings.discogs_hint"))
         self.sat_full.setText(tr("settings.satellite_full_text"))
         self.fill_screens()
         self.btn_save.setText(tr("settings.save"))
@@ -164,6 +175,8 @@ class SettingsView(QWidget):
         self.gap.setValue(s["player"]["track_gap_s"])
         self.workers.setValue(s["audio"]["max_workers"])
         self.debounce.setValue(s["watcher"]["debounce_ms"])
+        self.zoom.setValue(s.get("ui", {}).get("list_zoom", 100))
+        self.discogs_token.setText(s.get("discogs", {}).get("token", ""))
         sat = s.get("satellite", {"screen": "auto", "fullscreen": True})
         self.fill_screens(sat["screen"])
         self.sat_full.setChecked(sat["fullscreen"])
@@ -178,6 +191,8 @@ class SettingsView(QWidget):
                    "player": {"fadeout_s": self.fade.value(), "track_gap_s": self.gap.value()},
                    "audio": {"max_workers": self.workers.value()},
                    "watcher": {"debounce_ms": self.debounce.value()},
+                   "ui": {"list_zoom": self.zoom.value()},
+                   "discogs": {"token": self.discogs_token.text().strip()},
                    "satellite": {"screen": self.sat_screen.currentData() or "auto",
                                  "fullscreen": self.sat_full.isChecked()}}
         root = self.root.text().strip()
@@ -186,10 +201,12 @@ class SettingsView(QWidget):
         return v
 
     def save(self) -> None:
+        self.saving.emit()
         self._send({"values": self.collect()})
 
     def reset_defaults(self) -> None:
-        keys = ["language", "theme", "colors", "cortina", "player", "audio", "watcher", "satellite"]
+        self.saving.emit()
+        keys = ["language", "theme", "colors", "cortina", "player", "audio", "watcher", "satellite", "discogs", "ui"]
         self._send({"values": {}, "reset": keys})
 
     def _send(self, body: dict) -> None:

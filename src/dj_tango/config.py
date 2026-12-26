@@ -69,6 +69,17 @@ class SatelliteSettings(_Strict):
     fullscreen: bool = True
 
 
+class DiscogsSettings(_Strict):
+    token: str = Field("", max_length=200)          # personal access token, empty = no year lookup
+
+
+ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 50, 300, 10
+
+
+class UiSettings(_Strict):
+    list_zoom: int = Field(100, ge=ZOOM_MIN, le=ZOOM_MAX)   # % of the normal text size in every music list
+
+
 class AppSettings(_Strict):
     music_root: str | None = None
     language: Language = "fr"
@@ -79,6 +90,8 @@ class AppSettings(_Strict):
     audio: AudioSettings = AudioSettings()
     watcher: WatcherSettings = WatcherSettings()
     satellite: SatelliteSettings = SatelliteSettings()
+    discogs: DiscogsSettings = DiscogsSettings()
+    ui: UiSettings = UiSettings()
 
     @field_validator("music_root")
     @classmethod

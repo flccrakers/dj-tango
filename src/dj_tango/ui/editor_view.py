@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (
 from dj_tango.ui import theme
 from dj_tango.ui.empty_state import EmptyState
 from dj_tango.ui.dnd import ROLE_VIEW, TandaList, order_after_move
-from dj_tango.ui.library_view import fmt_ms
+from dj_tango.ui.library_view import fmt_hms, fmt_ms
 
 KINDS = ("tango", "vals", "milonga", "cortina")
 
@@ -40,6 +40,7 @@ class EditorView(QWidget):
         self.cortina_default_s = 35        # length of a silent cortina (from the settings)
 
         self.mlist = QListWidget()
+        self.zoom = 100
         self.btn_new, self.btn_del = QPushButton(), QPushButton()
         theme.set_role(self.btn_del, "danger")
         self.btn_import, self.btn_export = QPushButton(), QPushButton()
@@ -207,7 +208,7 @@ class EditorView(QWidget):
             self.tlist.blockSignals(False)
             return
         self.stack.setCurrentWidget(self.tlist)
-        self.total.setText(tr("milonga.total", duration=fmt_ms(m["total_duration_ms"])))
+        self.total.setText(tr("milonga.total", duration=fmt_hms(m["total_duration_ms"])))
         self.status.blockSignals(True)
         self.status.setCurrentIndex(max(0, self.status.findData(m["status"])))
         self.status.blockSignals(False)
@@ -473,3 +474,13 @@ class EditorView(QWidget):
     def set_colors(self, colors: dict[str, str]) -> None:
         self.colors = {**theme.DEFAULT_COLORS, **colors}
         self._render()
+
+    def set_zoom(self, pct: int) -> None:
+        """Scale the text of the milonga list and of the tandas (row heights follow the font)."""
+        self.zoom = pct
+        f = theme.zoomed_font(pct)
+        self.mlist.setFont(f)
+        self.mlist.setMaximumHeight(round(84 * pct / 100))
+        self.tlist.setFont(f)
+        self.tlist.scheduleDelayedItemsLayout()
+        self.tlist.viewport().update()

@@ -4,7 +4,7 @@ from PyQt6.QtCore import QItemSelection, QItemSelectionModel, Qt, QTimer, pyqtSi
 from PyQt6.QtGui import QColor, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PyQt6.QtWidgets import (
     QAbstractItemView, QComboBox, QHeaderView, QGridLayout, QSizePolicy, QMenu, QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-    QFrame, QStackedWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QFrame, QMessageBox, QStackedWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from dj_tango.ui import theme
@@ -33,10 +33,20 @@ def fmt_ms(ms: int | None) -> str:
     return f"{s // 60}:{s % 60:02d}"
 
 
+def fmt_hms(ms: int | None) -> str:
+    """Hours:minutes:seconds ('2:15:20'), for long durations such as a whole milonga."""
+    if not ms:
+        return "-"
+    s = ms // 1000
+    return f"{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}"
+
+
 class LibraryView(QWidget):
     selection_changed = pyqtSignal(list)   # list[dict] of selected tracks
     track_activated = pyqtSignal(dict)     # double-click on a track
     tracks_updated = pyqtSignal(list)      # rows edited (list[dict])
+    analysis_requested = pyqtSignal(int)    # n tracks sent to analysis
+    tracks_deleted = pyqtSignal(list)      # ids removed from disk and database
     message = pyqtSignal(str)
     scan_requested = pyqtSignal()
 
@@ -81,6 +91,7 @@ class LibraryView(QWidget):
         self.table.viewport().installEventFilter(self)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(32)
+        self.zoom = 100
         self.table.setShowGrid(False)
         self.table.setAlternatingRowColors(True)
         self.table.setFrameShape(QFrame.Shape.NoFrame)
@@ -152,13 +163,33 @@ class LibraryView(QWidget):
             self._fit_columns(e.size().width())
         return super().eventFilter(obj, e)
 
+    def _scaled(self, n: int) -> int:
+        return round(n * self.zoom / 100)
+
+    def _col_w(self, name: str) -> int:
+        return self._scaled(COL_WIDTHS[COLS.index(name)])
+
+    def set_zoom(self, pct: int) -> None:
+        """Scale the text, the row height and the column widths of the table."""
+        self.zoom = pct
+        f = theme.zoomed_font(pct)
+        self.table.setFont(f)
+        self.table.horizontalHeader().setFont(f)
+        self.table.verticalHeader().setDefaultSectionSize(self._scaled(32))
+        hh = self.table.horizontalHeader()
+        hh.setMinimumSectionSize(self._scaled(48))
+        for c, w in enumerate(COL_WIDTHS):
+            if c:                                           # the title column stretches
+                hh.resizeSection(c, self._scaled(w))
+        self._fit_columns()
+
     def _fit_columns(self, width: int | None = None) -> None:
         """Show as many columns as fit (most important first); the title always stays."""
         width = self.table.viewport().width() if width is None else width
-        used = TITLE_MIN_W
+        used = self._scaled(TITLE_MIN_W)
         visible = {"title"}
         for name in COL_PRIORITY[1:]:
-            w = COL_WIDTHS[COLS.index(name)]
+            w = self._col_w(name)
             if used + w <= width:
                 used += w
                 visible.add(name)
@@ -325,6 +356,8 @@ class LibraryView(QWidget):
         m = QMenu(self)
         m.addAction(self.t.tr("tags.edit_button"), self.edit_selected)
         m.addAction(self.t.tr("track.analyze"), self.analyze_selected)
+        m.addSeparator()
+        m.addAction(self.t.tr("track.delete"), self.delete_selected)
         m.exec(self.table.viewport().mapToGlobal(pos))
 
     def edit_selected(self) -> None:
@@ -364,8 +397,47 @@ class LibraryView(QWidget):
         idx = {i.row() for i in self.table.selectedIndexes()}
         return [self.rows[i] for i in sorted(idx) if i < len(self.rows)]
 
+    def delete_selected(self) -> None:
+        rows = self.selected_tracks()
+        if not rows:
+            return
+        tr = self.t.tr
+        if len(rows) == 1:
+            r = rows[0]
+            text = tr("track.delete.confirm_one", title=r.get("title") or "", artist=r.get("artist") or "-")
+        else:
+            text = tr("track.delete.confirm_many", n=len(rows))
+        box = QMessageBox(QMessageBox.Icon.Warning, tr("track.delete.title"), text,
+                          QMessageBox.StandardButton.NoButton, self)
+        yes = box.addButton(tr("track.delete"), QMessageBox.ButtonRole.DestructiveRole)
+        no = box.addButton(tr("common.cancel"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(no)
+        box.exec()
+        if box.clickedButton() is not yes:
+            return
+        ids = [r["id"] for r in rows]
+
+        def ok(rep: dict) -> None:
+            gone = set(rep["deleted"])
+            self.rows = [r for r in self.rows if r["id"] not in gone]
+            self._fill()
+            self._sync_empty()
+            self.tracks_deleted.emit(list(gone))
+            if rep["failed"]:
+                self.message.emit(tr("track.delete.partial", ok=len(gone), failed=len(rep["failed"])))
+            else:
+                self.message.emit(tr("track.delete.done", n=len(gone)))
+
+        self.api.post("/tracks/delete", json={"ids": ids}, on_success=ok,
+                      on_error=lambda e: self.message.emit(tr("error.generic", message=e.message)))
+
     def analyze_selected(self) -> None:
-        for r in self.selected_tracks():
+        rows = self.selected_tracks()
+        if not rows:
+            return
+        self.message.emit(self.t.tr("scan.analysis_requested", n=len(rows)))   # instant feedback
+        self.analysis_requested.emit(len(rows))
+        for r in rows:
             self.api.post(f"/tracks/{r['id']}/analyze")
 
     def set_colors(self, colors: dict[str, str]) -> None:

@@ -246,6 +246,15 @@ def apply_theme(app: QApplication, colors: dict[str, str], choice: str) -> str:
     return theme
 
 
+def zoomed_font(pct: int) -> QFont:
+    """The application font scaled by `pct` % (music lists zoom)."""
+    f = QFont(QApplication.font())
+    size = f.pointSizeF()
+    if size > 0:
+        f.setPointSizeF(max(5.0, size * pct / 100))
+    return f
+
+
 def setup_fonts(app: QApplication) -> None:
     """System UI font at a comfortable size (San Francisco / Segoe UI / system sans)."""
     capture_system_palette(app)

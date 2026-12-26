@@ -87,6 +87,7 @@ class PlayerView(QWidget):
         self.listw = PlaylistList()
         self.listw.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.listw.setAccessibleName("milonga playlist")
+        self.zoom = 100
         self.listw.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.b_fade = QPushButton()
         self.b_open, self.b_re = QPushButton(), QPushButton()
@@ -236,7 +237,7 @@ class PlayerView(QWidget):
                 head.setData(ROLE_INDEX, -1)
                 head.setData(ROLE_KIND, it.kind)
                 head.setFlags(Qt.ItemFlag.ItemIsEnabled)
-                head.setSizeHint(QSize(0, 34))
+                head.setSizeHint(QSize(0, round(34 * self.zoom / 100)))
                 f = QFont(self.listw.font())
                 f.setBold(True)
                 head.setFont(f)
@@ -244,7 +245,7 @@ class PlayerView(QWidget):
             row = QListWidgetItem()
             row.setData(ROLE_INDEX, idx)
             row.setData(ROLE_KIND, it.kind)
-            row.setSizeHint(QSize(0, 30))
+            row.setSizeHint(QSize(0, round(30 * self.zoom / 100)))
             if it.path is None:
                 text = tr("tanda.silent", s=it.silence_s)
             elif not it.playable:
@@ -291,6 +292,12 @@ class PlayerView(QWidget):
             it.setFont(f)
         if scroll_to is not None:
             self.listw.scrollToItem(scroll_to, QAbstractItemView.ScrollHint.EnsureVisible)
+
+    def set_zoom(self, pct: int) -> None:
+        """Scale the playlist text and its row heights."""
+        self.zoom = pct
+        self.listw.setFont(theme.zoomed_font(pct))
+        self._build_list()
 
     def set_colors(self, colors: dict[str, str]) -> None:
         self.ctl.colors_hint = {**theme.DEFAULT_COLORS, **colors}

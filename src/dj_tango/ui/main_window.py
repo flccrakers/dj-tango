@@ -3,15 +3,18 @@ from __future__ import annotations
 from PyQt6.QtCore import QEvent, Qt, QTimer
 from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtWidgets import (
-    QAbstractSpinBox, QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QTextEdit, QMainWindow, QSizePolicy, QTabWidget, QVBoxLayout, QWidget,
+    QAbstractSpinBox, QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QTextEdit, QMainWindow, QSizePolicy, QTabWidget, QVBoxLayout, QWidget,
 )
 
+from dj_tango import __version__
+from dj_tango.config import ZOOM_MAX, ZOOM_MIN, ZOOM_STEP
 from dj_tango.ui import theme
 from dj_tango.ui.player import PlayerController, QueueItem, end_trim, start_offset
 from dj_tango.ui.player_bar import PlayerBar
 from dj_tango.ui.player_view import PlayerView
 from dj_tango.ui.satellite import SatelliteManager
 from dj_tango.ui.scan_monitor import ScanMonitor
+from dj_tango.ui.year_dialog import YearSuggestionDialog
 from dj_tango.ui.settings_view import SettingsView
 from dj_tango.ui.sidebar import Sidebar
 from dj_tango.ui.workspace import Workspace
@@ -32,6 +35,11 @@ class MainWindow(QMainWindow):
         self.sidebar = Sidebar()
         for w in (self.workspace, self.player, self.settings):
             self.tabs.addTab(w, "")
+        self.list_zoom = 100
+        self._zoom_save = QTimer(self)                 # wheel zoom: save once the user stops
+        self._zoom_save.setSingleShot(True)
+        self._zoom_save.setInterval(500)
+        self._zoom_save.timeout.connect(self._save_zoom)
         self.bar = PlayerBar(tr, self.controller)
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
@@ -52,6 +60,11 @@ class MainWindow(QMainWindow):
         self.activity.setObjectName("activity")
         self.activity.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.statusBar().addWidget(self.activity, 1)
+        self.btn_years = QPushButton()                 # shown when Discogs has year suggestions to review
+        self.btn_years.setFlat(True)
+        self.btn_years.hide()
+        self.btn_years.clicked.connect(self.review_year_suggestions)
+        self.statusBar().addPermanentWidget(self.btn_years)
         self.statusBar().addPermanentWidget(self.conn)
         self.satellite = SatelliteManager(self, self.controller, tr)
         self.satellite.on_closed = self._satellite_closed
@@ -59,6 +72,7 @@ class MainWindow(QMainWindow):
         self.scan.status.connect(self._activity)
         self.scan.scan_active.connect(self.library.set_scanning)
         self.scan.library_changed.connect(self._library_changed)
+        self.scan.suggestions_ready.connect(self._suggestions_ready)
         self.library.scan_requested.connect(self.start_scan)
         self._conn_key = "status.connecting"
         self.theme_choice = "system"
@@ -71,17 +85,21 @@ class MainWindow(QMainWindow):
         self.editor.track_activated.connect(self.play_track)
         self.library.message.connect(lambda m: self.statusBar().showMessage(m, 6000))
         self.library.tracks_updated.connect(self.editor.remember_tracks)
+        self.library.analysis_requested.connect(self._analysis_requested)
+        self.library.tracks_deleted.connect(lambda _ids: self.editor.refresh_list())
         self.player.message = lambda m: self.statusBar().showMessage(m, 6000)
         self.player.btn_satellite.clicked.connect(self.toggle_satellite)
         self.controller.queue_changed.connect(self._sync_milonga_name)
         self.settings.settings_applied.connect(self.apply_settings)
         self.settings.message.connect(lambda m: self.statusBar().showMessage(m, 5000))
+        self.settings.saving.connect(self._zoom_save.stop)
         self.editor.message.connect(lambda m: self.statusBar().showMessage(m, 5000))
         self.api.connection_changed.connect(self._online)
         self.tabs.currentChanged.connect(self._tab_changed)
         self.tabs.currentChanged.connect(self.sidebar.set_current)
         self.sidebar.selected.connect(self.tabs.setCurrentIndex)
         self.t.language_changed.connect(lambda _: self.retranslate())
+        self._zoom_views = (self.library.table, self.editor.tlist, self.editor.mlist, self.player.listw)
         self._build_menus()
         self._space_swallowed = False
         if QApplication.instance():
@@ -113,6 +131,47 @@ class MainWindow(QMainWindow):
     def _activity(self, text: str) -> None:
         self.activity.setText(text)
         self.activity.setToolTip(text)
+
+    def _analysis_requested(self, n: int) -> None:
+        """Show the request at once in the activity bar, then follow the server events closely."""
+        self.scan._clear.stop()                       # an old "hold then clear" must not erase it
+        self._activity(self.t.tr("scan.analysis_requested", n=n))
+        self.scan.poll_soon()
+
+    def _suggestions_ready(self, n: int) -> None:
+        self.btn_years.setText(self.t.tr("year.review_button", n=n))
+        self.btn_years.show()
+
+    def review_year_suggestions(self) -> None:
+        """Open the choice window with the tracks that have year suggestions waiting."""
+        def loaded(d: dict) -> None:
+            items = d["items"]
+            self.btn_years.setVisible(bool(items))
+            if not items:
+                self.statusBar().showMessage(self.t.tr("year.none"), 5000)
+                return
+            self.btn_years.setText(self.t.tr("year.review_button", n=len(items)))
+            dlg = YearSuggestionDialog(self.t, items, self)
+            if not dlg.exec():
+                return
+            apply, dismiss = dlg.decisions()
+            for a in apply:
+                self.api.patch("/tracks", json={"ids": [a["id"]], "changes": a["changes"]},
+                               on_success=lambda _r: self._after_year_choice(),
+                               on_error=lambda e: self.statusBar().showMessage(
+                                   self.t.tr("error.generic", message=e.message), 8000))
+            if dismiss:
+                self.api.post("/tracks/year-suggestions/dismiss", json={"ids": dismiss},
+                              on_success=lambda _r: self._after_year_choice())
+            self.statusBar().showMessage(self.t.tr("year.applied", n=len(apply)), 6000)
+            self.btn_years.hide()
+
+        self.api.get("/tracks/year-suggestions", on_success=loaded,
+                     on_error=lambda e: self.statusBar().showMessage(
+                         self.t.tr("error.generic", message=e.message), 8000))
+
+    def _after_year_choice(self) -> None:
+        self.library.refresh()
 
     def _library_changed(self) -> None:
         """New or changed files: refresh the list (keeps the selection) and the milonga names."""
@@ -246,12 +305,42 @@ class MainWindow(QMainWindow):
         act(self.menu_view, "search", "Ctrl+F", self._focus_search)
         act(self.menu_view, "editor", "Ctrl+E", self._toggle_editor)
         act(self.menu_view, "satellite", "Ctrl+Shift+S", self.toggle_satellite)
+        self.menu_view.addSeparator()
+        act(self.menu_view, "zoom_in", "Ctrl++", lambda: self.zoom_lists(+ZOOM_STEP))
+        act(self.menu_view, "zoom_out", "Ctrl+-", lambda: self.zoom_lists(-ZOOM_STEP))
+        act(self.menu_view, "zoom_reset", "Ctrl+0", lambda: self.zoom_lists(0))
+        self.actions_map["zoom_in"].setShortcuts([QKeySequence("Ctrl++"), QKeySequence("Ctrl+=")])
         act(self.menu_play, "playpause", "Ctrl+Space", self._toggle_play)
         act(self.menu_play, "prev", "", self.controller.previous)
         act(self.menu_play, "next", "", self.controller.next)
         act(self.menu_play, "fade", "", self.controller.fade_out)
 
+    def set_list_zoom(self, pct: int) -> None:
+        """Apply the zoom to every music list."""
+        self.list_zoom = max(ZOOM_MIN, min(ZOOM_MAX, int(pct)))
+        self.library.set_zoom(self.list_zoom)
+        self.editor.set_zoom(self.list_zoom)
+        self.player.set_zoom(self.list_zoom)
+
+    def zoom_lists(self, step: int) -> None:
+        """step > 0 zoom in, < 0 zoom out, 0 back to 100 %. Applied at once, saved shortly after."""
+        target = 100 if step == 0 else self.list_zoom + step
+        target = max(ZOOM_MIN, min(ZOOM_MAX, target))
+        if target == self.list_zoom:
+            return
+        self.set_list_zoom(target)
+        self.settings.zoom.setValue(target)
+        self.statusBar().showMessage(self.t.tr("zoom.value", pct=target), 2500)
+        self._zoom_save.start()
+
+    def _save_zoom(self) -> None:
+        self.api.patch("/settings", json={"values": {"ui": {"list_zoom": self.list_zoom}}})
+
     def eventFilter(self, obj, e) -> bool:  # noqa: N802
+        if e.type() == QEvent.Type.Wheel and e.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            if any(isinstance(obj, QWidget) and obj is v.viewport() for v in self._zoom_views):
+                self.zoom_lists(ZOOM_STEP if e.angleDelta().y() > 0 else -ZOOM_STEP)
+                return True                                 # Ctrl + wheel on a list = zoom, not scroll
         """Space toggles play / pause while a track is playing or paused.
 
         It never steals the key from text entry (search, tag fields, spin boxes, editable combos), from open
@@ -286,7 +375,7 @@ class MainWindow(QMainWindow):
 
     def retranslate(self) -> None:
         tr = self.t.tr
-        self.setWindowTitle(tr("app.title"))
+        self.setWindowTitle(f"{tr('app.title')} v{__version__}")
         for i, k in enumerate(("library", "player", "settings")):
             self.tabs.setTabText(i, tr("tab." + k))
         self.sidebar.set_labels([tr("nav." + k) for k in ("library", "player", "settings")],
@@ -297,6 +386,7 @@ class MainWindow(QMainWindow):
         self.menu_play.setTitle(tr("menu.playback"))
         labels = {"scan": "menu.scan", "import": "menu.import", "export": "menu.export",
                   "search": "menu.search", "editor": "menu.editor", "satellite": "menu.satellite",
+                  "zoom_in": "menu.zoom_in", "zoom_out": "menu.zoom_out", "zoom_reset": "menu.zoom_reset",
                   "playpause": "menu.playpause", "prev": "menu.prev", "next": "menu.next", "fade": "menu.fade"}
         for k in ("library", "player", "settings"):
             labels["nav." + k] = "nav." + k
@@ -315,6 +405,8 @@ class MainWindow(QMainWindow):
         self.satellite.configure(sat["screen"], sat["fullscreen"])
         self.satellite.set_colors(s["colors"])
         self.editor.cortina_default_s = s["cortina"]["duration_s"]
+        if not self._zoom_save.isActive():              # do not undo a zoom that is about to be saved
+            self.set_list_zoom(s.get("ui", {}).get("list_zoom", 100))
         self.theme_choice = s["theme"]
         self.kind_colors = s["colors"]
         app = QApplication.instance()

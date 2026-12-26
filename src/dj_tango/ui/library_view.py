@@ -364,7 +364,7 @@ class LibraryView(QWidget):
         rows = self.selected_tracks()
         if not rows:
             return
-        dlg = TagDialog(self.t, rows, self)
+        dlg = TagDialog(self.t, rows, self, zoom=self.zoom)
         if dlg.exec():
             self.save_tags([r["id"] for r in rows], dlg.changes())
 

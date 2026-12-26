@@ -2033,3 +2033,23 @@ def test_zoom_menu_actions_have_shortcuts(qtbot, api, server):
     assert win.actions_map["zoom_in"].text() == "Agrandir les listes"
     win.actions_map["zoom_in"].trigger()
     assert win.list_zoom == 110
+
+
+def test_zoom_also_scales_the_tag_and_year_dialogs(qtbot):
+    from PyQt6.QtWidgets import QApplication
+    from dj_tango.ui import theme as th
+    from dj_tango.ui.tag_dialog import TagDialog
+    from dj_tango.ui.year_dialog import YearSuggestionDialog
+    th.apply_theme(QApplication.instance(), th.DEFAULT_COLORS, "light")     # the real app has a style sheet
+    row = {"id": "1", "title": "T", "artist": "A", "album": None, "date": None, "kind": "tango"}
+    t = Translator("en")
+    base = QApplication.font().pointSizeF()
+    d100, d200 = TagDialog(t, [row]), TagDialog(t, [row], zoom=200)
+    y200 = YearSuggestionDialog(t, [], zoom=200)
+    for d in (d100, d200, y200):
+        qtbot.addWidget(d)
+        d.show()
+    assert abs(d200.edits["title"].font().pointSizeF() - 2 * base) < 0.5
+    assert abs(d200.buttons.button(d200.buttons.StandardButton.Save).font().pointSizeF() - 2 * base) < 0.5
+    assert abs(y200.btn_skip_all.font().pointSizeF() - 2 * base) < 0.5
+    assert d200.minimumWidth() == 2 * d100.minimumWidth()

@@ -13,13 +13,14 @@ KINDS = ("tango", "vals", "milonga", "cortina")
 
 
 class TagDialog(QDialog):
-    def __init__(self, tr, tracks: list[dict], parent: QWidget | None = None):
+    def __init__(self, tr, tracks: list[dict], parent: QWidget | None = None, zoom: int = 100):
         super().__init__(parent)
+        theme.zoom_widget(self, zoom)                      # same zoom as the music lists
         self.t, self.tracks = tr, tracks
         self.multi = len(tracks) > 1
         tt = tr.tr
         self.setWindowTitle(tt("tags.edit_many", n=len(tracks)) if self.multi else tt("tags.edit"))
-        self.setMinimumWidth(460)
+        self.setMinimumWidth(round(460 * zoom / 100))
         self.edits: dict[str, QLineEdit] = {}
         self.checks: dict[str, QCheckBox] = {}
         form = QFormLayout()

@@ -255,6 +255,17 @@ def zoomed_font(pct: int) -> QFont:
     return f
 
 
+def zoom_widget(w, pct: int) -> None:
+    """Scale the text of a whole window (dialog) like the lists.
+
+    A font on the window is not enough once the application style sheet is active (inputs go back
+    to the application font), so the size is also forced by a style sheet on the window itself."""
+    f = zoomed_font(pct)
+    w.setFont(f)
+    if f.pointSizeF() > 0:
+        w.setStyleSheet(f"QWidget {{ font-size: {f.pointSizeF():.1f}pt; }}")
+
+
 def setup_fonts(app: QApplication) -> None:
     """System UI font at a comfortable size (San Francisco / Segoe UI / system sans)."""
     capture_system_palette(app)

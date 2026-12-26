@@ -151,7 +151,7 @@ class MainWindow(QMainWindow):
                 self.statusBar().showMessage(self.t.tr("year.none"), 5000)
                 return
             self.btn_years.setText(self.t.tr("year.review_button", n=len(items)))
-            dlg = YearSuggestionDialog(self.t, items, self)
+            dlg = YearSuggestionDialog(self.t, items, self, zoom=self.list_zoom)
             if not dlg.exec():
                 return
             apply, dismiss = dlg.decisions()

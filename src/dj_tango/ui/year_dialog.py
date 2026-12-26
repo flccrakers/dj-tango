@@ -13,16 +13,19 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from dj_tango.ui import theme
+
 SKIP = "skip"
 
 
 class YearSuggestionDialog(QDialog):
-    def __init__(self, tr, items: list[dict], parent: QWidget | None = None):
+    def __init__(self, tr, items: list[dict], parent: QWidget | None = None, zoom: int = 100):
         super().__init__(parent)
+        theme.zoom_widget(self, zoom)                      # same zoom as the music lists
         self.t, self.items = tr, items
         tt = tr.tr
         self.setWindowTitle(tt("year.title"))
-        self.setMinimumSize(720, 420)
+        self.setMinimumSize(round(720 * zoom / 100), round(420 * zoom / 100))
         self.combos: list[QComboBox] = []
         self.artist_checks: list[QCheckBox] = []
 

@@ -1,104 +1,108 @@
 # Changelog
 
+## 1.7.0
+
+- The changelog is now written in English.
+
 ## 1.6.0
 
-- Clic droit sur un morceau de la bibliothèque : « Copier l'artiste » et « Copier le titre » séparément (une ligne par morceau sélectionné).
+- Right-click on a library track: separate "Copy artist" and "Copy title" actions (one line per selected track).
 
 ## 1.5.0
 
-- Clic droit sur un morceau de la bibliothèque : « Copier l'artiste et le titre » (`Artiste - Titre`, une ligne par morceau sélectionné) dans le presse-papiers.
+- Right-click on a library track: "Copy artist and title" (`Artist - Title`, one line per selected track) to the clipboard.
 
 ## 1.4.2
 
-- Le zoom des listes s'applique aussi à la fenêtre de modification des tags et à celle des propositions d'année.
+- The list zoom also applies to the tag editing window and to the year suggestions window.
 
 ## 1.4.1
 
-- Règle de travail : un commit Git par modification demandée (voir `agent.md`).
+- Working rule: one Git commit per requested change (see `agent.md`).
 
 ## 1.4.0
 
-- Fenêtre des propositions d'année : bouton « Tout ignorer (garder les dates actuelles) ». Aucune date ni aucun artiste n'est modifié et toutes les propositions en attente sont oubliées.
+- Year suggestions window: "Ignore all (keep current dates)" button. No date or artist is changed and all pending suggestions are discarded.
 
 ## 1.3.1
 
-- Identifiant du bundle macOS : `org.djtango.manager` devient `org.milongeria.app` (`packaging/dj_tango.spec`). Aucun build macOS n'ayant encore été distribué, aucune préférence existante n'est perdue.
+- macOS bundle identifier: `org.djtango.manager` becomes `org.milongeria.app` (`packaging/dj_tango.spec`). No macOS build had been distributed yet, so no existing preference is lost.
 
 ## 1.3.0
 
-- Le logiciel s'appelle désormais **Milongería** (anciennement « Tango Milonga Manager »). Dans l'interface (titre de la fenêtre, nom d'application, entrée de menu Linux, nom affiché macOS) le nom garde l'accent ; dans les fichiers et les chemins il s'écrit `Milongeria` : exécutable `Milongeria` / `Milongeria.exe` / `Milongeria.app`, paquet `milongeria` (`.deb`), `Milongeria-<version>-setup.exe`, `Milongeria-<version>-<arch>.dmg`, `milongeria.desktop`. Le paquet Python (`dj_tango`) et le dossier de données (`dj-tango`) ne changent pas, pour conserver les bibliothèques existantes. Désinstaller l'ancien paquet `tango-milonga-manager` avant d'installer `milongeria`.
+- The software is now called **Milongería** (formerly "Tango Milonga Manager"). In the interface (window title, application name, Linux menu entry, macOS display name) the name keeps its accent; in files and paths it is written `Milongeria`: executable `Milongeria` / `Milongeria.exe` / `Milongeria.app`, package `milongeria` (`.deb`), `Milongeria-<version>-setup.exe`, `Milongeria-<version>-<arch>.dmg`, `milongeria.desktop`. The Python package (`dj_tango`) and the data folder (`dj-tango`) do not change, so existing libraries are kept. Uninstall the old `tango-milonga-manager` package before installing `milongeria`.
 
 ## 1.2.0
 
-- Zoom global des listes de musique (bibliothèque, tandas et liste des milongas de l'éditeur, liste de l'onglet Milonga) : Ctrl + molette sur une liste, Ctrl++ / Ctrl+- / Ctrl+0 (menu Affichage), ou réglage « Zoom des listes de musique » dans les Paramètres (`ui.list_zoom`, 50 à 300 %, 100 par défaut). Le texte, la hauteur des lignes et la largeur des colonnes suivent ; la valeur est mémorisée.
+- Global zoom for music lists (library, tandas and milonga list of the editor, list of the Milonga tab): Ctrl + mouse wheel on a list, Ctrl++ / Ctrl+- / Ctrl+0 (View menu), or the "Music list zoom" setting in Settings (`ui.list_zoom`, 50 to 300%, default 100). Text, row height and column width follow; the value is saved.
 
 ## 1.1.0
 
-- Numéro de version affiché dans le titre de la fenêtre (`Milongería v1.1.0`), voir `agent.md` pour la règle de numérotation.
-- Durée totale de la milonga affichée en heures:minutes:secondes (`2:15:20`).
-- Menu clic droit « Supprimer la musique » dans la bibliothèque : confirmation, suppression du fichier sur le disque et de la base (`POST /tracks/delete`).
-- Année via Discogs lors de l'analyse (jeton dans les Paramètres, `discogs.token`), message détaillé dans la barre d'état à chaque étape de l'analyse.
-- Année Discogs plus fiable : cascade de 6 requêtes au plus (textes normalisés : parenthèses, numéros de piste,
-  « Orquesta… », accents ; recherche libre ; mot le plus distinctif du titre), sans cache. Si seul un autre
-  orchestre ou un titre proche est trouvé, rien n'est écrit : un bouton dans la barre d'état ouvre une fenêtre pour
-  choisir la proposition (année seule ou année et artiste). Routes `GET /tracks/year-suggestions` et `POST .../dismiss`.
-- Lecture : le son survit à un changement de sortie audio (écran remis en veille puis réveillé, périphérique changé dans
-  le système, serveur de son relancé). `QtBackend` écoute `QMediaDevices.audioOutputsChanged`, reconstruit alors le
-  `QAudioOutput` sur le périphérique par défaut et reprend le morceau à la même position (pause respectée). Une erreur
-  de lecture ou une position figée plus de 3 s déclenche la même reconstruction, une fois par morceau ; la seconde
-  erreur est signalée. Tout est écrit dans `dj-tango.log` (logger `dj_tango.audio`).
+- Version number shown in the window title (`Milongería v1.1.0`); see `agent.md` for the numbering rule.
+- Total milonga duration shown as hours:minutes:seconds (`2:15:20`).
+- Right-click "Delete music" menu in the library: confirmation, deletion of the file on disk and in the database (`POST /tracks/delete`).
+- Year via Discogs during analysis (token in Settings, `discogs.token`), detailed message in the status bar at each analysis step.
+- More reliable Discogs year: cascade of at most 6 queries (normalized texts: parentheses, track numbers,
+  "Orquesta...", accents; free search; most distinctive word of the title), without cache. If only another
+  orchestra or a similar title is found, nothing is written: a button in the status bar opens a window to
+  choose the suggestion (year only, or year and artist). Routes `GET /tracks/year-suggestions` and `POST .../dismiss`.
+- Playback: sound survives an audio output change (screen put to sleep then woken, device changed in the
+  system, sound server restarted). `QtBackend` listens to `QMediaDevices.audioOutputsChanged`, then rebuilds the
+  `QAudioOutput` on the default device and resumes the track at the same position (pause respected). A playback
+  error or a position frozen for more than 3 s triggers the same rebuild, once per track; the second
+  error is reported. Everything is written to `dj-tango.log` (logger `dj_tango.audio`).
 
 ## 1.0.0
 
-- Bibliothèque : tri croissant / décroissant en cliquant sur l'en-tête d'une colonne (API `GET /tracks?sort=&order=`,
-  texte sans casse, valeurs vides en dernier). Barre d'espace : lecture / pause quand un morceau est en cours.
-- Pause de 2 s après chaque morceau d'une milonga, le dernier de la tanda compris, et après le fondu de sortie d'une cortina,
-  uniquement en lecture de milonga (réglage « Pause entre les morceaux d'une tanda », `player.track_gap_s`, 0 à 30 s, dans Paramètres). Elle compte dans la durée totale de la milonga.
-  L'onglet « Lecture » devient « Milonga ».
-- Écran public : tant qu'il est ouvert, l'ordinateur ne se met pas en veille et l'écran ne se verrouille pas tout seul,
-  comme pendant une vidéo (Linux : D-Bus ScreenSaver / GNOME, Windows : `SetThreadExecutionState`, macOS : `caffeinate`).
-- Lecture depuis la liste (double-clic) : la liste affichée (tri et filtres compris) devient la file d'attente ;
-  « Suivant » passe au morceau suivant de la liste, « Précédent » au précédent, et la lecture continue vers le bas.
-- Interface refaite dans l'esprit des applications Apple : système de design (`ui/theme.py` : tokens clair/sombre,
-  accent or tango, grille d'espacement, palette Qt + style Fusion identiques sur les trois OS), thème appliqué dès le
-  démarrage et suivi en direct du mode clair/sombre de l'OS, boutons principal/danger, tableaux sans grille.
-- Navigation par barre latérale (icônes seules en fenêtre étroite) à la place des onglets, barre de menus
-  (Fichier, Affichage, Lecture) portant les raccourcis, éditeur de milonga réorganisé, écran Lecture avec carte
-  « en cours », colonnes de la bibliothèque adaptatives, filtres repliables, états vides dans les 5 langues.
-- Icône de l'application (disque vinyle, `packaging/assets/dj-tango.jpeg`, régénérée par `packaging/make_icon.py`) et installeurs : `.deb` (Linux), NSIS (Windows), `.dmg` (macOS) dans `packaging/`.
-- Backend: package `dj_tango`, SQLite + migrations Alembic, API REST `/api/v1`
-  (health, tracks, milongas, reorder, export/import M3U/JSON, settings, events),
-  analyse audio asynchrone (librosa), watcher Watchdog, serveur Uvicorn embarqué.
-- Interface PyQt6 : bibliothèque (filtres, pagination, analyse), éditeur de milonga
-  (drag-and-drop -> `/reorder`, undo local, verrouillage, import/export), lecteur
-  (machine d'état, cortina, fadeout), paramètres, thème clair/sombre, i18n fr/en/es/it/de.
-- Bibliothèque : colonnes date (tags MP3/OGG), blanc de début et de fin (mesurés à l'analyse, seuil -60 dB) ; migration `0002`.
-- Édition des tags (titre, artiste, album, date, type) pour une ou plusieurs pistes : écrits dans
-  le fichier (mutagen) puis dans la bibliothèque, échecs rapportés piste par piste ; F2 / menu contextuel.
-- Lecteur sur deux lignes : infos en haut (nom à gauche, caractéristiques à droite), boutons fixes en bas.
-- Lecture : un morceau avec un blanc de début détecté démarre toujours après ce blanc (double-clic, milonga, « précédent »).
-- Bibliothèque : plus de pagination, toute la liste est affichée d'un coup (compteur de morceaux en bas) ;
-  l'API accepte `page_size` jusqu'à 20000.
-- Création de milonga sur la même page que la bibliothèque (onglet « Bibliothèque et milongas ») ;
-  éditeur masquable (bouton en bas à droite ou Ctrl+E) ; glisser-déposer de morceaux de la liste vers une
-  tanda existante (limite 5, cortina 1, tanda verrouillée refusée) et glisser-déposer des tandas pour les ordonner.
-- Tandas : croix (ou clic droit, ou touche Suppr) pour retirer un morceau ; une cortina déposée remplace
-  la précédente et s'affiche avec son nom ; retirer la cortina redonne une cortina silencieuse.
-- Tandas : glisser un morceau pour le réordonner à l'intérieur de sa tanda (trait d'insertion, refusé si
-  verrouillée) ; double-clic sur un morceau d'une tanda pour le jouer.
-- Onglet « Lecture milonga » : liste complète de la milonga chargée, morceau en cours en surbrillance,
-  double-clic sur n'importe quel morceau pour le lancer et poursuivre la milonga à partir de là ;
-  « Recharger la milonga » sans interrompre le morceau en cours (la suite reprend après lui) ;
-  double-clic bloqué dans les autres listes tant qu'une milonga est en cours (jusqu'à Stop ou fin).
-- Bibliothèque : bouton « Relancer le scan » (`POST /library/scan`, un seul scan à la fois) ; la progression
-  du scan et de l'analyse s'affiche dans la barre d'état en bas, la liste se rafraîchit toute seule
-  (scan et surveillance du dossier).
-- Bibliothèque : liste dans l'ordre d'ajout (les nouveaux morceaux en dernier), nouveaux fichiers d'un même scan
-  ajoutés dans l'ordre alphabétique (fichiers du dossier, puis sous-dossiers).
-- Écran « satellite » (affichage public pour la salle) : fond noir, texte à fort contraste ajusté à la taille
-  de l'écran ; auteur + titre, temps restant, type de la tanda (TANGO 2/4, d'après le style des morceaux),
-  morceaux restants, puis type et auteurs de la prochaine tanda. Choix de l'écran dans les Paramètres
-  (`satellite.screen`) : par défaut, sur portable, l'écran externe. Bouton dans « Lecture milonga »,
-  Ctrl+Maj+S, Échap pour fermer. Les cortinas ne sont jamais annoncées : la « prochaine tanda » est la
-  suivante qui n'est pas une cortina.
-- `GET /tracks/{id}`; lancement : `python -m dj_tango` (UI) ou `--headless` (API seule).
+- Library: ascending / descending sort by clicking a column header (API `GET /tracks?sort=&order=`,
+  case-insensitive text, empty values last). Space bar: play / pause when a track is playing.
+- 2 s pause after each track of a milonga, including the last of the tanda, and after the fade-out of a cortina,
+  only when playing a milonga ("Pause between tracks of a tanda" setting, `player.track_gap_s`, 0 to 30 s, in Settings). It counts in the total milonga duration.
+  The "Playback" tab becomes "Milonga".
+- Public screen: while it is open, the computer does not go to sleep and the screen does not lock by itself,
+  as during a video (Linux: D-Bus ScreenSaver / GNOME, Windows: `SetThreadExecutionState`, macOS: `caffeinate`).
+- Playback from the list (double-click): the displayed list (sort and filters included) becomes the queue;
+  "Next" goes to the next track of the list, "Previous" to the previous one, and playback continues downwards.
+- Interface redesigned in the spirit of Apple applications: design system (`ui/theme.py`: light/dark tokens,
+  tango gold accent, spacing grid, identical Qt palette + Fusion style on the three OSes), theme applied at
+  startup and following the OS light/dark mode live, primary/danger buttons, tables without grid.
+- Sidebar navigation (icons only in a narrow window) instead of tabs, menu bar
+  (File, View, Playback) carrying the shortcuts, reorganized milonga editor, Playback screen with a
+  "now playing" card, adaptive library columns, collapsible filters, empty states in the 5 languages.
+- Application icon (vinyl record, `packaging/assets/dj-tango.jpeg`, regenerated by `packaging/make_icon.py`) and installers: `.deb` (Linux), NSIS (Windows), `.dmg` (macOS) in `packaging/`.
+- Backend: `dj_tango` package, SQLite + Alembic migrations, REST API `/api/v1`
+  (health, tracks, milongas, reorder, M3U/JSON export/import, settings, events),
+  asynchronous audio analysis (librosa), Watchdog watcher, embedded Uvicorn server.
+- PyQt6 interface: library (filters, pagination, analysis), milonga editor
+  (drag-and-drop -> `/reorder`, local undo, locking, import/export), player
+  (state machine, cortina, fade-out), settings, light/dark theme, i18n fr/en/es/it/de.
+- Library: date columns (MP3/OGG tags), leading and trailing silence (measured at analysis, -60 dB threshold); migration `0002`.
+- Tag editing (title, artist, album, date, type) for one or several tracks: written to
+  the file (mutagen) then to the library, failures reported track by track; F2 / context menu.
+- Two-line player: info on top (name on the left, characteristics on the right), fixed buttons at the bottom.
+- Playback: a track with a detected leading silence always starts after that silence (double-click, milonga, "previous").
+- Library: no more pagination, the whole list is displayed at once (track counter at the bottom);
+  the API accepts `page_size` up to 20000.
+- Milonga creation on the same page as the library ("Library and milongas" tab);
+  hideable editor (button at the bottom right or Ctrl+E); drag-and-drop of tracks from the list to an
+  existing tanda (limit 5, cortina 1, locked tanda refused) and drag-and-drop of tandas to order them.
+- Tandas: cross (or right-click, or Delete key) to remove a track; a dropped cortina replaces
+  the previous one and is shown with its name; removing the cortina restores a silent cortina.
+- Tandas: drag a track to reorder it within its tanda (insertion line, refused if
+  locked); double-click a track of a tanda to play it.
+- "Milonga playback" tab: full list of the loaded milonga, current track highlighted,
+  double-click any track to start it and continue the milonga from there;
+  "Reload milonga" without interrupting the current track (the rest resumes after it);
+  double-click blocked in the other lists while a milonga is playing (until Stop or end).
+- Library: "Rescan" button (`POST /library/scan`, one scan at a time); scan and analysis
+  progress is shown in the status bar at the bottom, the list refreshes by itself
+  (scan and folder watching).
+- Library: list in order of addition (new tracks last), new files of the same scan
+  added in alphabetical order (folder files, then subfolders).
+- "Satellite" screen (public display for the room): black background, high-contrast text adjusted to the screen
+  size; author + title, remaining time, tanda type (TANGO 2/4, from the tracks' style),
+  remaining tracks, then type and authors of the next tanda. Screen choice in Settings
+  (`satellite.screen`): by default, on a laptop, the external screen. Button in "Milonga playback",
+  Ctrl+Shift+S, Esc to close. Cortinas are never announced: the "next tanda" is the
+  next one that is not a cortina.
+- `GET /tracks/{id}`; launch: `python -m dj_tango` (UI) or `--headless` (API only).

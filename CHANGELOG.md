@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0
+
+- Clic droit sur un morceau de la bibliothèque : « Copier l'artiste » et « Copier le titre » séparément (une ligne par morceau sélectionné).
+
 ## 1.5.0
 
 - Clic droit sur un morceau de la bibliothèque : « Copier l'artiste et le titre » (`Artiste - Titre`, une ligne par morceau sélectionné) dans le presse-papiers.

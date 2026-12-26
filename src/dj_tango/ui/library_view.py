@@ -357,6 +357,8 @@ class LibraryView(QWidget):
         m.addAction(self.t.tr("tags.edit_button"), self.edit_selected)
         m.addAction(self.t.tr("track.analyze"), self.analyze_selected)
         m.addAction(self.t.tr("track.copy"), self.copy_selected)
+        m.addAction(self.t.tr("track.copy_artist"), lambda: self.copy_field("artist"))
+        m.addAction(self.t.tr("track.copy_title"), lambda: self.copy_field("title"))
         m.addSeparator()
         m.addAction(self.t.tr("track.delete"), self.delete_selected)
         m.exec(self.table.viewport().mapToGlobal(pos))
@@ -368,6 +370,14 @@ class LibraryView(QWidget):
         if text:
             QApplication.clipboard().setText(text)
             self.message.emit(self.t.tr("track.copied", n=len(lines)))
+        return text
+
+    def copy_field(self, field: str) -> str:
+        """Put the artist or title (one line per selected track) on the clipboard."""
+        text = "\n".join(v for r in self.selected_tracks() if (v := r.get(field)))
+        if text:
+            QApplication.clipboard().setText(text)
+            self.message.emit(self.t.tr("track.copied", n=len(text.splitlines())))
         return text
 
     def edit_selected(self) -> None:

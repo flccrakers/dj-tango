@@ -7,6 +7,8 @@ from dj_tango.config import SUPPORTED_LANGUAGES as LANGUAGES
 
 EN = {
     "track.copy": "Copy artist and title",
+    "track.copy_artist": "Copy artist",
+    "track.copy_title": "Copy title",
     "track.copied": "Copied: {n} track(s)",
     "year.skip_all": "Ignore all (keep current dates)",
     "menu.zoom_in": "Zoom in (lists)",
@@ -156,6 +158,8 @@ EN = {
 
 FR = {
     "track.copy": "Copier l'artiste et le titre",
+    "track.copy_artist": "Copier l'artiste",
+    "track.copy_title": "Copier le titre",
     "track.copied": "Copié : {n} morceau(x)",
     "year.skip_all": "Tout ignorer (garder les dates actuelles)",
     "menu.zoom_in": "Agrandir les listes",
@@ -302,6 +306,8 @@ FR = {
 
 ES = {
     "track.copy": "Copiar artista y título",
+    "track.copy_artist": "Copiar artista",
+    "track.copy_title": "Copiar título",
     "track.copied": "Copiado: {n} tema(s)",
     "year.skip_all": "Omitir todo (mantener las fechas actuales)",
     "menu.zoom_in": "Ampliar listas",
@@ -456,6 +462,8 @@ ES = {
 
 IT = {
     "track.copy": "Copia artista e titolo",
+    "track.copy_artist": "Copia artista",
+    "track.copy_title": "Copia titolo",
     "track.copied": "Copiato: {n} brano/i",
     "year.skip_all": "Salta tutto (mantieni le date attuali)",
     "menu.zoom_in": "Ingrandisci le liste",
@@ -611,6 +619,8 @@ IT = {
 
 DE = {
     "track.copy": "Interpret und Titel kopieren",
+    "track.copy_artist": "Interpret kopieren",
+    "track.copy_title": "Titel kopieren",
     "track.copied": "Kopiert: {n} Titel",
     "year.skip_all": "Alle überspringen (aktuelle Daten behalten)",
     "menu.zoom_in": "Listen vergrößern",

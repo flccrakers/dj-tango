@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import dataclasses
+import logging
 import time
 from dataclasses import dataclass
 from enum import Enum
 
 from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
+
+log = logging.getLogger("dj_tango.audio")
 
 
 class State(str, Enum):
@@ -70,32 +73,136 @@ class QueueItem:
 
 
 class QtBackend(QObject):
-    """Thin adapter over QMediaPlayer so the controller can be tested with a fake."""
+    """Thin adapter over QMediaPlayer so the controller can be tested with a fake.
+
+    It survives an audio-output change (screen asleep then awake, device switched in the system
+    settings, sound server restarted): the QAudioOutput is rebuilt on the current default device
+    and the track resumes at the same position. See `_rebuild`.
+    """
     position = pyqtSignal(int)
     ended = pyqtSignal()
     failed = pyqtSignal(str)
     loaded = pyqtSignal()
     duration = pyqtSignal(int)
+    output_rebuilt = pyqtSignal(str)         # reason, for the status bar / tests
+
+    DEVICE_DEBOUNCE_MS = 300                 # a wake-up sends a burst of device events
+    WATCHDOG_MS = 2000
+    STALL_LIMIT_MS = 3000                    # position frozen while "playing" for this long = dead output
 
     def __init__(self, parent: QObject | None = None):
         super().__init__(parent)
-        from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
+        from PyQt6.QtMultimedia import QMediaDevices, QMediaPlayer
 
         self._QMP = QMediaPlayer
-        self._out = QAudioOutput(self)
+        self._devices = QMediaDevices(self)
+        self._out = self._new_output()
         self._p = QMediaPlayer(self)
         self._p.setAudioOutput(self._out)
-        self._p.positionChanged.connect(self.position.emit)
+        self._p.positionChanged.connect(self._on_position)
         self._p.durationChanged.connect(self.duration.emit)
-        self._p.errorOccurred.connect(lambda _e, msg: self.failed.emit(msg))
+        self._p.errorOccurred.connect(lambda _e, msg: self._recover_or_fail(msg or "playback error"))
         self._p.mediaStatusChanged.connect(self._status)
         self._start_ms = 0
         self._pending_start = False
         self._want_play = False
+        self._source: str | None = None       # what is loaded (None after stop)
+        self._volume = self._out.volume()
+        self._playing = False                 # we asked for sound and nobody asked to stop it
+        self._recovered = False               # one automatic recovery per track
+        self._last_pos = 0
+        self._last_move = time.monotonic()
+        self._devices.audioOutputsChanged.connect(self._devices_changed)
+        self._debounce = QTimer(self)
+        self._debounce.setSingleShot(True)
+        self._debounce.setInterval(self.DEVICE_DEBOUNCE_MS)
+        self._debounce.timeout.connect(lambda: self._rebuild("audio devices changed"))
+        self._watchdog = QTimer(self)
+        self._watchdog.setInterval(self.WATCHDOG_MS)
+        self._watchdog.timeout.connect(self._check_stall)
+        self._watchdog.start()
 
+    # -- output management -------------------------------------------------------------
+    def _new_output(self):
+        from PyQt6.QtMultimedia import QAudioOutput, QMediaDevices
+
+        out = QAudioOutput(QMediaDevices.defaultAudioOutput(), self)
+        return out
+
+    def _devices_changed(self) -> None:
+        log.info("audio outputs changed: %s",
+                 [d.description() for d in self._devices.audioOutputs()])
+        self._debounce.start()
+
+    def _rebuild(self, reason: str) -> None:
+        """Replace the audio output by one on the current default device and resume the track."""
+        pos = self._current_position()
+        was_playing = self._playing
+        source = self._source
+        log.warning("rebuilding audio output (%s); source=%s pos=%dms playing=%s",
+                    reason, source, pos, was_playing)
+        old = self._out
+        try:
+            self._out = self._new_output()
+            self._out.setVolume(self._volume)
+            self._p.setAudioOutput(self._out)
+        except Exception as exc:  # noqa: BLE001 - never let a device problem crash the UI
+            log.error("audio output rebuild failed: %s", exc)
+            self._out = old
+            self.failed.emit(f"audio output unavailable: {exc}")
+            return
+        try:
+            old.deleteLater()
+        except RuntimeError:
+            pass
+        if source:
+            self._start_ms = pos                 # reload, jump back to where we were, then play
+            self._pending_start = True
+            self._want_play = was_playing
+            self._last_move = time.monotonic()
+            self._p.setSource(QUrl.fromLocalFile(source))
+        self.output_rebuilt.emit(reason)
+
+    def _current_position(self) -> int:
+        try:
+            return max(0, int(self._p.position()))
+        except Exception:  # noqa: BLE001
+            return self._last_pos
+
+    def _recover_or_fail(self, msg: str) -> None:
+        """First failure of a track: rebuild the output and retry. Second one: report it."""
+        log.warning("audio error: %s", msg)
+        if self._source and not self._recovered:
+            self._recovered = True
+            self._rebuild(f"error: {msg}")
+            return
+        self.failed.emit(msg)
+
+    def _check_stall(self) -> None:
+        if not (self._playing and self._source) or self._pending_start:
+            self._last_move = time.monotonic()
+            return
+        S = self._QMP.MediaStatus
+        if self._p.mediaStatus() in (S.LoadingMedia, S.StalledMedia, S.BufferingMedia):
+            self._last_move = time.monotonic()
+            return
+        if (time.monotonic() - self._last_move) * 1000 >= self.STALL_LIMIT_MS:
+            self._last_move = time.monotonic()
+            if not self._recovered:
+                self._recovered = True
+                self._rebuild("playback stalled")
+
+    def _on_position(self, ms: int) -> None:
+        if ms != self._last_pos:
+            self._last_pos = ms
+            self._last_move = time.monotonic()
+        self.position.emit(ms)
+
+    # -- player API ---------------------------------------------------------------------
     def _status(self, st) -> None:
         S = self._QMP.MediaStatus
         if st == S.EndOfMedia:
+            self._playing = False
             self.ended.emit()
         elif st in (S.LoadedMedia, S.BufferedMedia) and self._pending_start:
             self._pending_start = False      # position first, then play: the blank is never heard
@@ -103,19 +210,25 @@ class QtBackend(QObject):
                 self._p.setPosition(self._start_ms)
             if self._want_play:
                 self._p.play()
+            self._last_move = time.monotonic()
             self.loaded.emit()
         elif st == S.LoadedMedia:
             self.loaded.emit()
         elif st == S.InvalidMedia:
-            self.failed.emit("invalid media")
+            self._recover_or_fail("invalid media")
 
     def load(self, path: str, start_ms: int = 0) -> None:
         self._start_ms = max(0, int(start_ms))
         self._pending_start = True
         self._want_play = False
+        self._playing = False
+        self._recovered = False
+        self._source = path
         self._p.setSource(QUrl.fromLocalFile(path))
 
     def play(self) -> None:
+        self._playing = True
+        self._last_move = time.monotonic()
         if self._pending_start:
             self._want_play = True           # wait until the media is loaded and positioned
         else:
@@ -123,18 +236,21 @@ class QtBackend(QObject):
 
     def pause(self) -> None:
         self._want_play = False
+        self._playing = False
         self._p.pause()
 
     def stop(self) -> None:
         self._pending_start = False
         self._want_play = False
+        self._playing = False
         self._p.stop()
 
     def seek(self, ms: int) -> None:
         self._p.setPosition(max(0, int(ms)))
 
     def set_volume(self, v: float) -> None:
-        self._out.setVolume(max(0.0, min(1.0, v)))
+        self._volume = max(0.0, min(1.0, v))
+        self._out.setVolume(self._volume)
 
 
 class PlayerController(QObject):

@@ -107,3 +107,9 @@ Catalogue initial : `fr`, `en`, `es`, `it`, `de`. Les clés sont stables (`milon
 - Nom technique, sans accent : **Milongeria** (exécutable, paquet `.deb`, installeurs, fichiers `.desktop`, documentation, User-Agent, identifiants système).
 - Identifiant du bundle macOS : `org.milongeria.app`. Ne plus le modifier une fois un build macOS distribué (les préférences système y sont attachées).
 - Ne pas renommer le paquet Python `dj_tango`, le projet `dj-tango` de `pyproject.toml` ni le dossier de données `dj-tango` : cela casserait les installations existantes.
+
+## Commits
+
+- **À chaque modification demandée, l'agent crée un commit** une fois les tests passés, avec le changement de version et l'entrée du `CHANGELOG.md` dans le même commit.
+- Message court, à l'impératif, en anglais comme l'historique (`Add ...`, `Fix ...`), qui décrit la modification et non la version.
+- Ne stager que les fichiers de la modification (pas de `git add -A` aveugle) ; ne jamais committer `dist/`, `build/` ni de secret (jeton Discogs). Pas de `--amend`, de force-push ni de push sans demande explicite.

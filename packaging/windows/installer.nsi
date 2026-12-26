@@ -1,5 +1,5 @@
 ; NSIS installer for Milongeria.
-; Build: makensis /DVERSION=1.4.0 /DDISTDIR=..\..\dist\Milongeria packaging\windows\installer.nsi
+; Build: makensis /DVERSION=1.4.1 /DDISTDIR=..\..\dist\Milongeria packaging\windows\installer.nsi
 Unicode true
 !include "MUI2.nsh"
 

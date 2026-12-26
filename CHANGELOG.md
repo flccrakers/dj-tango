@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- Règle de travail : un commit Git par modification demandée (voir `agent.md`).
+
 ## 1.4.0
 
 - Fenêtre des propositions d'année : bouton « Tout ignorer (garder les dates actuelles) ». Aucune date ni aucun artiste n'est modifié et toutes les propositions en attente sont oubliées.

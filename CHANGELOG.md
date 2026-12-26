@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0
+
+- Clic droit sur un morceau de la bibliothèque : « Copier l'artiste et le titre » (`Artiste - Titre`, une ligne par morceau sélectionné) dans le presse-papiers.
+
 ## 1.4.2
 
 - Le zoom des listes s'applique aussi à la fenêtre de modification des tags et à celle des propositions d'année.

@@ -3,7 +3,7 @@ from __future__ import annotations
 from PyQt6.QtCore import QItemSelection, QItemSelectionModel, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PyQt6.QtWidgets import (
-    QAbstractItemView, QComboBox, QHeaderView, QGridLayout, QSizePolicy, QMenu, QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QPushButton,
+    QAbstractItemView, QApplication, QComboBox, QHeaderView, QGridLayout, QSizePolicy, QMenu, QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QPushButton,
     QFrame, QMessageBox, QStackedWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -356,9 +356,19 @@ class LibraryView(QWidget):
         m = QMenu(self)
         m.addAction(self.t.tr("tags.edit_button"), self.edit_selected)
         m.addAction(self.t.tr("track.analyze"), self.analyze_selected)
+        m.addAction(self.t.tr("track.copy"), self.copy_selected)
         m.addSeparator()
         m.addAction(self.t.tr("track.delete"), self.delete_selected)
         m.exec(self.table.viewport().mapToGlobal(pos))
+
+    def copy_selected(self) -> str:
+        """Put 'Artist - Title' on the clipboard (one line per selected track)."""
+        lines = [" - ".join(x for x in (r.get("artist"), r.get("title")) if x) for r in self.selected_tracks()]
+        text = "\n".join(line for line in lines if line)
+        if text:
+            QApplication.clipboard().setText(text)
+            self.message.emit(self.t.tr("track.copied", n=len(lines)))
+        return text
 
     def edit_selected(self) -> None:
         rows = self.selected_tracks()

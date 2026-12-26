@@ -3,7 +3,7 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QItemSelectionModel, QObject, pyqtSignal
 
 from dj_tango.i18n.catalog import CATALOGS, Translator
 from dj_tango.server import EmbeddedServer
@@ -2053,3 +2053,28 @@ def test_zoom_also_scales_the_tag_and_year_dialogs(qtbot):
     assert abs(d200.buttons.button(d200.buttons.StandardButton.Save).font().pointSizeF() - 2 * base) < 0.5
     assert abs(y200.btn_skip_all.font().pointSizeF() - 2 * base) < 0.5
     assert d200.minimumWidth() == 2 * d100.minimumWidth()
+
+
+def test_copy_artist_and_title_from_the_context_menu(qtbot, api, container, tracks):
+    from PyQt6.QtWidgets import QApplication, QMenu
+    win = _ws(qtbot, api, container, tracks)
+    lib = win.library
+    lib.rows[0].update(artist="Carlos Di Sarli", title="Poema")
+    lib.rows[1].update(artist=None, title="Sin artista")
+    qtbot.wait(300)
+    lib.table.setFocus()
+    lib.table.selectionModel().select(lib.table.model().index(0, 0), QItemSelectionModel.SelectionFlag.ClearAndSelect
+                                      | QItemSelectionModel.SelectionFlag.Rows)
+    labels = []
+    orig = QMenu.exec
+    QMenu.exec = lambda self, *a: labels.extend(x.text() for x in self.actions())
+    try:
+        lib._menu(lib.table.rect().center())
+    finally:
+        QMenu.exec = orig
+    assert win.t.tr("track.copy") in labels
+    assert lib.copy_selected() == "Carlos Di Sarli - Poema"
+    assert QApplication.clipboard().text() == "Carlos Di Sarli - Poema"
+    lib.table.selectionModel().select(lib.table.model().index(1, 0), QItemSelectionModel.SelectionFlag.Select
+                                      | QItemSelectionModel.SelectionFlag.Rows)
+    assert lib.copy_selected() == "Carlos Di Sarli - Poema\nSin artista"

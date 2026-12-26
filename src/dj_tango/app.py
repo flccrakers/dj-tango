@@ -21,8 +21,8 @@ def run() -> int:
     server = EmbeddedServer(container)
     state = server.start()
     app = QApplication(sys.argv)
-    app.setApplicationName("Tango Milonga Manager")
-    app.setDesktopFileName("tango-milonga-manager")
+    app.setApplicationName("Milongería")
+    app.setDesktopFileName("milongeria")
     icon_path = Path(__file__).parent / "ui" / "resources" / "dj-tango.png"
     if icon_path.exists():
         app.setWindowIcon(QIcon(str(icon_path)))

@@ -49,7 +49,7 @@ Pour produire uniquement l'application sans installeur :
 
 ```bash
 pyinstaller packaging/dj_tango.spec --clean --noconfirm
-# résultat : dist/TangoMilongaManager/ (Linux, Windows) ou dist/TangoMilongaManager.app (macOS)
+# résultat : dist/Milongeria/ (Linux, Windows) ou dist/Milongeria.app (macOS)
 ```
 
 ## Linux : .deb
@@ -58,19 +58,19 @@ Prérequis : Linux avec `dpkg-deb` (Debian/Ubuntu). Construire sur la plus ancie
 
 ```bash
 packaging/linux/build_deb.sh
-# résultat : dist/tango-milonga-manager_<version>_<arch>.deb (+ .sha256)
+# résultat : dist/milongeria_<version>_<arch>.deb (+ .sha256)
 ```
 
 Variable optionnelle : `PYTHON` (défaut `.venv/bin/python`). Le script lit la version dans `pyproject.toml`, lance PyInstaller, puis assemble le paquet :
 
-- application dans `/opt/tango-milonga-manager/`, lien `/usr/bin/tango-milonga-manager`
-- entrée de menu `/usr/share/applications/tango-milonga-manager.desktop`
-- icône `/usr/share/icons/hicolor/512x512/apps/tango-milonga-manager.png`
+- application dans `/opt/milongeria/`, lien `/usr/bin/milongeria`
+- entrée de menu `/usr/share/applications/milongeria.desktop`
+- icône `/usr/share/icons/hicolor/512x512/apps/milongeria.png`
 - dépendances système déclarées : `libgl1`, `libxkbcommon-x11-0`, `libxcb-cursor0`, `libpulse0`
 
 ```bash
-sudo apt install ./dist/tango-milonga-manager_1.0.0_amd64.deb
-sudo apt remove tango-milonga-manager
+sudo apt install ./dist/milongeria_<version>_amd64.deb
+sudo apt remove milongeria
 ```
 
 ## Windows : NSIS
@@ -79,15 +79,15 @@ Prérequis : Windows, venv avec dépendances et PyInstaller, [NSIS](https://nsis
 
 ```powershell
 packaging\windows\build_installer.ps1
-# résultat : dist\TangoMilongaManager-<version>-setup.exe (+ .sha256)
+# résultat : dist\Milongeria-<version>-setup.exe (+ .sha256)
 ```
 
-Variable optionnelle : `PYTHON` (défaut `.venv\Scripts\python.exe`). Le script NSIS `packaging/windows/installer.nsi` installe dans `Program Files\Tango Milonga Manager`, crée les raccourcis (menu Démarrer, bureau), enregistre la désinstallation (Ajout/Suppression de programmes) et propose l'assistant en fr, en, es, it et de.
+Variable optionnelle : `PYTHON` (défaut `.venv\Scripts\python.exe`). Le script NSIS `packaging/windows/installer.nsi` installe dans `Program Files\Milongeria`, crée les raccourcis (menu Démarrer, bureau), enregistre la désinstallation (Ajout/Suppression de programmes) et propose l'assistant en fr, en, es, it et de.
 
 Signature en publication (sinon avertissement SmartScreen) :
 
 ```powershell
-signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a dist\TangoMilongaManager-<version>-setup.exe
+signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a dist\Milongeria-<version>-setup.exe
 ```
 
 ## macOS : .app/.dmg
@@ -96,7 +96,7 @@ Prérequis : macOS, venv avec dépendances et PyInstaller, outils en ligne de co
 
 ```bash
 packaging/macos/build_dmg.sh
-# résultat : dist/TangoMilongaManager-<version>-<arch>.dmg (+ .sha256)
+# résultat : dist/Milongeria-<version>-<arch>.dmg (+ .sha256)
 ```
 
 Variables optionnelles :

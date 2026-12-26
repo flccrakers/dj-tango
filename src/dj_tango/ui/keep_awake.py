@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 REASON = "Public display is open"
-APP_ID = "dj-tango"
+APP_ID = "Milongeria"
 
 
 def _uint(value: int):

@@ -1,4 +1,4 @@
-# Build dist\TangoMilongaManager-<version>-setup.exe (run on Windows, from any dir).
+# Build dist\Milongeria-<version>-setup.exe (run on Windows, from any dir).
 # Prereqs: Python 3.10+ venv with requirements + pyinstaller, and NSIS (makensis) installed
 #   e.g.  winget install NSIS.NSIS
 $ErrorActionPreference = "Stop"
@@ -21,7 +21,7 @@ if (-not $makensis) { throw "makensis not found (install NSIS)" }
 & $makensis "/DVERSION=$version" packaging\windows\installer.nsi
 if ($LASTEXITCODE) { throw "makensis failed" }
 
-$out = "dist\TangoMilongaManager-$version-setup.exe"
+$out = "dist\Milongeria-$version-setup.exe"
 (Get-FileHash $out -Algorithm SHA256).Hash.ToLower() + "  " + (Split-Path $out -Leaf) | Set-Content "$out.sha256"
 # Optional signing: signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a $out
 Write-Host "Built $out"

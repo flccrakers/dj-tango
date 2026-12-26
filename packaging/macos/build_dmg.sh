@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build dist/TangoMilongaManager-<version>-<arch>.dmg (run on macOS, from any dir).
+# Build dist/Milongeria-<version>-<arch>.dmg (run on macOS, from any dir).
 #
 # Env vars (all optional):
 #   PYTHON           interpreter (default .venv/bin/python)
@@ -13,8 +13,8 @@ PY="${PYTHON:-.venv/bin/python}"
 VERSION="$("$PY" -c 'import re;print(re.search(r"version\s*=\s*\"([^\"]+)\"",open("pyproject.toml").read()).group(1))')"
 ARCH="${TARGET_ARCH:-$(uname -m)}"
 IDENTITY="${SIGN_IDENTITY:--}"
-APP=dist/TangoMilongaManager.app
-DMG="dist/TangoMilongaManager-${VERSION}-${ARCH}.dmg"
+APP=dist/Milongeria.app
+DMG="dist/Milongeria-${VERSION}-${ARCH}.dmg"
 
 # 1. .icns from the 1024 px master (sips + iconutil ship with macOS)
 ICONSET=build/dj-tango.iconset
@@ -41,7 +41,7 @@ fi
 STAGE=build/dmg; rm -rf "$STAGE" "$DMG"; mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "Tango Milonga Manager" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+hdiutil create -volname "Milongeria" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
 [ "$IDENTITY" != "-" ] && codesign --force --timestamp --sign "$IDENTITY" "$DMG"
 
 # 5. notarize + staple

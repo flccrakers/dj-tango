@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Tango Milonga Manager
+Name=Milongería
 Comment=Tango milonga DJ manager
-Exec=/opt/tango-milonga-manager/TangoMilongaManager
-Icon=tango-milonga-manager
+Exec=/opt/milongeria/Milongeria
+Icon=milongeria
 Terminal=false
 Categories=AudioVideo;Audio;Player;

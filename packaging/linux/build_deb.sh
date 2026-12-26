@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build dist/tango-milonga-manager_<version>_<arch>.deb (run on Linux, from any dir).
+# Build dist/milongeria_<version>_<arch>.deb (run on Linux, from any dir).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 PY="${PYTHON:-.venv/bin/python}"
 VERSION="$("$PY" -c 'import re;print(re.search(r"version\s*=\s*\"([^\"]+)\"",open("pyproject.toml").read()).group(1))')"
 ARCH="$(dpkg --print-architecture)"
-PKG=tango-milonga-manager
+PKG=milongeria
 STAGE="build/deb/${PKG}_${VERSION}_${ARCH}"
 
 "$PY" -m PyInstaller packaging/dj_tango.spec --clean --noconfirm
@@ -13,8 +13,8 @@ STAGE="build/deb/${PKG}_${VERSION}_${ARCH}"
 rm -rf "build/deb"
 mkdir -p "$STAGE/DEBIAN" "$STAGE/opt/$PKG" "$STAGE/usr/bin" \
          "$STAGE/usr/share/applications" "$STAGE/usr/share/icons/hicolor/512x512/apps"
-cp -r dist/TangoMilongaManager/. "$STAGE/opt/$PKG/"
-ln -s "/opt/$PKG/TangoMilongaManager" "$STAGE/usr/bin/$PKG"
+cp -r dist/Milongeria/. "$STAGE/opt/$PKG/"
+ln -s "/opt/$PKG/Milongeria" "$STAGE/usr/bin/$PKG"
 cp packaging/linux/$PKG.desktop "$STAGE/usr/share/applications/"
 cp packaging/assets/dj-tango.png "$STAGE/usr/share/icons/hicolor/512x512/apps/$PKG.png"
 
@@ -26,9 +26,9 @@ Section: sound
 Priority: optional
 Architecture: $ARCH
 Installed-Size: $SIZE
-Maintainer: dj-tango <noreply@example.com>
+Maintainer: Milongeria <noreply@example.com>
 Depends: libc6, libgl1, libxkbcommon-x11-0, libxcb-cursor0, libpulse0
-Description: Tango Milonga Manager
+Description: Milongeria
  Desktop application to prepare and play tango milongas.
 CTL
 cat > "$STAGE/DEBIAN/postinst" <<'S'

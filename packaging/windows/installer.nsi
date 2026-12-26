@@ -1,5 +1,5 @@
-; NSIS installer for Tango Milonga Manager.
-; Build: makensis /DVERSION=1.0.0 /DDISTDIR=..\..\dist\TangoMilongaManager packaging\windows\installer.nsi
+; NSIS installer for Milongeria.
+; Build: makensis /DVERSION=1.4.0 /DDISTDIR=..\..\dist\Milongeria packaging\windows\installer.nsi
 Unicode true
 !include "MUI2.nsh"
 
@@ -7,17 +7,17 @@ Unicode true
   !define VERSION "0.0.0"
 !endif
 !ifndef DISTDIR
-  !define DISTDIR "..\..\dist\TangoMilongaManager"
+  !define DISTDIR "..\..\dist\Milongeria"
 !endif
 
-!define APPNAME "Tango Milonga Manager"
-!define EXENAME "TangoMilongaManager.exe"
-!define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\TangoMilongaManager"
+!define APPNAME "Milongeria"
+!define EXENAME "Milongeria.exe"
+!define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Milongeria"
 
 Name "${APPNAME}"
-OutFile "..\..\dist\TangoMilongaManager-${VERSION}-setup.exe"
+OutFile "..\..\dist\Milongeria-${VERSION}-setup.exe"
 InstallDir "$PROGRAMFILES64\${APPNAME}"
-InstallDirRegKey HKLM "Software\TangoMilongaManager" "InstallDir"
+InstallDirRegKey HKLM "Software\Milongeria" "InstallDir"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 VIProductVersion "${VERSION}.0"
@@ -53,7 +53,7 @@ Section "Install"
   CreateShortCut "$SMPROGRAMS\${APPNAME}\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
   CreateShortCut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\${EXENAME}" "" "$INSTDIR\dj-tango.ico"
 
-  WriteRegStr HKLM "Software\TangoMilongaManager" "InstallDir" "$INSTDIR"
+  WriteRegStr HKLM "Software\Milongeria" "InstallDir" "$INSTDIR"
   WriteRegStr HKLM "${UNKEY}" "DisplayName" "${APPNAME}"
   WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKLM "${UNKEY}" "DisplayIcon" "$INSTDIR\dj-tango.ico"
@@ -69,5 +69,5 @@ Section "Uninstall"
   RMDir /r "$SMPROGRAMS\${APPNAME}"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKLM "${UNKEY}"
-  DeleteRegKey HKLM "Software\TangoMilongaManager"
+  DeleteRegKey HKLM "Software\Milongeria"
 SectionEnd

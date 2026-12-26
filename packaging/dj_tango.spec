@@ -32,24 +32,24 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz, a.scripts, [],
     exclude_binaries=True,
-    name="TangoMilongaManager",
+    name="Milongeria",
     console=False,
     target_arch=os.environ.get("TARGET_ARCH") or None,  # arm64 | x86_64 | universal2 (macOS)
     icon=str(ROOT / "packaging" / "assets" / ("dj-tango.ico" if sys.platform == "win32" else "dj-tango.png"))
     if sys.platform != "darwin" else None,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="TangoMilongaManager")
+coll = COLLECT(exe, a.binaries, a.datas, name="Milongeria")
 if sys.platform == "darwin":
     _version = re.search(r'version\s*=\s*"([^"]+)"', (ROOT / "pyproject.toml").read_text()).group(1)
     app = BUNDLE(
         coll,
-        name="TangoMilongaManager.app",
+        name="Milongeria.app",
         icon=str(ROOT / "packaging" / "assets" / "dj-tango.icns"),
-        bundle_identifier="org.djtango.manager",
+        bundle_identifier="org.milongeria.app",
         version=_version,
         info_plist={
-            "CFBundleName": "Tango Milonga Manager",
-            "CFBundleDisplayName": "Tango Milonga Manager",
+            "CFBundleName": "Milongeria",
+            "CFBundleDisplayName": "Milongería",
             "CFBundleShortVersionString": _version,
             "NSHighResolutionCapable": True,
             "LSMinimumSystemVersion": "11.0",

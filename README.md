@@ -1,4 +1,4 @@
-# Tango Milonga Manager
+# Milongeria
 
 Application de gestion musicale pour milongas, distribuée comme **un seul exécutable par système d’exploitation**. L’architecture est unifiée : une interface PyQt6 lance un serveur FastAPI local embarqué dans le même processus applicatif (ou dans un thread contrôlé), sans service externe requis.
 
@@ -62,9 +62,9 @@ pip install -r requirements.txt pyinstaller
 
 | Système | Prérequis | Commande | Résultat |
 |---|---|---|---|
-| Linux (Debian/Ubuntu) | `dpkg-deb` | `packaging/linux/build_deb.sh` | `dist/tango-milonga-manager_<version>_<arch>.deb` |
-| Windows | [NSIS](https://nsis.sourceforge.io) (`winget install NSIS.NSIS`) | `packaging\windows\build_installer.ps1` | `dist\TangoMilongaManager-<version>-setup.exe` |
-| macOS | outils en ligne de commande Xcode | `packaging/macos/build_dmg.sh` | `dist/TangoMilongaManager-<version>-<arch>.dmg` |
+| Linux (Debian/Ubuntu) | `dpkg-deb` | `packaging/linux/build_deb.sh` | `dist/milongeria_<version>_<arch>.deb` |
+| Windows | [NSIS](https://nsis.sourceforge.io) (`winget install NSIS.NSIS`) | `packaging\windows\build_installer.ps1` | `dist\Milongeria-<version>-setup.exe` |
+| macOS | outils en ligne de commande Xcode | `packaging/macos/build_dmg.sh` | `dist/Milongeria-<version>-<arch>.dmg` |
 
 Chaque build écrit aussi un fichier `.sha256` à côté de l'installeur. La version est lue dans `pyproject.toml`.
 
@@ -72,8 +72,8 @@ Chaque build écrit aussi un fichier `.sha256` à côté de l'installeur. La ver
 
 ```bash
 packaging/linux/build_deb.sh
-sudo apt install ./dist/tango-milonga-manager_1.0.0_amd64.deb     # installer
-sudo apt remove tango-milonga-manager                              # désinstaller
+sudo apt install ./dist/milongeria_<version>_amd64.deb     # installer
+sudo apt remove milongeria                              # désinstaller
 ```
 
 ### Windows : `.exe` (installeur NSIS)

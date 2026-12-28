@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0
+
+- The year of each track (from its date tag) is shown as `(1945)` after the title in the milonga editor list and in the Milonga playback tab (list and "now playing" card).
+
 ## 1.7.0
 
 - The changelog is now written in English.

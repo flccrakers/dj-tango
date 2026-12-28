@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (
 from dj_tango.ui import theme
 from dj_tango.ui.empty_state import EmptyState
 from dj_tango.ui.dnd import ROLE_VIEW, TandaList, order_after_move
-from dj_tango.ui.library_view import fmt_hms, fmt_ms
+from dj_tango.ui.library_view import fmt_hms, fmt_ms, year_of
 
 KINDS = ("tango", "vals", "milonga", "cortina")
 
@@ -182,13 +182,20 @@ class EditorView(QWidget):
                         self._asked.add(tid)
                         self.api.get(f"/tracks/{tid}", on_success=self._track_loaded)
 
+    @staticmethod
+    def _display(d: dict) -> str:
+        """'Artist - Title (year)' for a track row."""
+        text = " - ".join(x for x in (d["artist"], d["title"]) if x) or d["path"]
+        year = year_of(d.get("date"))
+        return f"{text} ({year})" if year else text
+
     def _track_loaded(self, d: dict) -> None:
-        self.titles[d["id"]] = " - ".join(x for x in (d["artist"], d["title"]) if x) or d["path"]
+        self.titles[d["id"]] = self._display(d)
         self._render()
 
     def remember_tracks(self, rows: list[dict]) -> None:
         for d in rows:
-            self.titles[d["id"]] = " - ".join(x for x in (d["artist"], d["title"]) if x) or d["path"]
+            self.titles[d["id"]] = self._display(d)
 
     # -- rendering -----------------------------------------------------------------------
     def _render(self) -> None:

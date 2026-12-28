@@ -33,6 +33,11 @@ def fmt_ms(ms: int | None) -> str:
     return f"{s // 60}:{s % 60:02d}"
 
 
+def year_of(date: str | None) -> str:
+    """Year part ('1945') of a tag date such as '1945', '1945-03' or '1945-03-21'."""
+    return (date or "")[:4] if (date or "")[:4].isdigit() else ""
+
+
 def fmt_hms(ms: int | None) -> str:
     """Hours:minutes:seconds ('2:15:20'), for long durations such as a whole milonga."""
     if not ms:

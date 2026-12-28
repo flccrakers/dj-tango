@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (
 )
 
 from dj_tango.ui import theme
-from dj_tango.ui.library_view import fmt_ms
+from dj_tango.ui.library_view import fmt_ms, year_of
 from dj_tango.ui.player import ACTIVE, PlayerController, QueueItem, State, end_trim, start_offset
 
 ROLE_INDEX = Qt.ItemDataRole.UserRole          # queue index, -1 for a tanda header
@@ -42,7 +42,8 @@ def build_queue(milonga: dict, tracks: dict[str, dict], cortina_s: int) -> list[
             items.append(QueueItem(ta["kind"], label, t["path"], 0, tid, ti, last,
                                    t["title"] or os.path.basename(t["path"]), t["artist"] or "",
                                    t["duration_ms"] or 0, t["bpm"], t["key"],
-                                   start_ms=start_offset(t), end_trim_ms=end_trim(t, start_offset(t))))
+                                   start_ms=start_offset(t), end_trim_ms=end_trim(t, start_offset(t)),
+                                   year=year_of(t.get("date"))))
     return items
 
 
@@ -251,7 +252,8 @@ class PlayerView(QWidget):
             elif not it.playable:
                 text = f"{it.label}  ({tr('track.status.missing')})"
             else:
-                text = f"{it.label}  [{fmt_ms(it.duration_ms)}]"
+                year = f" ({it.year})" if it.year else ""
+                text = f"{it.label}{year}  [{fmt_ms(it.duration_ms)}]"
             row.setData(ROLE_TEXT, text)
             self.listw.addItem(row)
         self._highlight()
@@ -335,7 +337,7 @@ class PlayerView(QWidget):
         st = self.ctl.state
         self.state_lbl.setText(tr("player.state." + st.value))
         if cur:
-            self.now.setText(f"{theme.KIND_ICONS[cur.kind]} {tr('kind.' + cur.kind)}\n{cur.label}"
+            self.now.setText(f"{theme.KIND_ICONS[cur.kind]} {tr('kind.' + cur.kind)}\n{cur.label}{f' ({cur.year})' if cur.year else ''}"
                              if cur.path or cur.kind else cur.label)
             theme.set_kind(self.now, cur.kind)
         else:

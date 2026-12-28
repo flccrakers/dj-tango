@@ -69,6 +69,7 @@ class QueueItem:
     key: str | None = None
     start_ms: int = 0               # leading silence: playback always begins after it
     end_trim_ms: int = 0            # trailing silence: the track ends where it begins
+    year: str = ""                  # tag year, shown in lists
     playable: bool = True           # False: listed, but skipped (file missing from the library)
 
 

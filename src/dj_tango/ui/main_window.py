@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
 from dj_tango import __version__
 from dj_tango.config import ZOOM_MAX, ZOOM_MIN, ZOOM_STEP
 from dj_tango.ui import theme
+from dj_tango.ui.library_view import year_of
 from dj_tango.ui.player import PlayerController, QueueItem, end_trim, start_offset
 from dj_tango.ui.player_bar import PlayerBar
 from dj_tango.ui.player_view import PlayerView
@@ -229,7 +230,7 @@ class MainWindow(QMainWindow):
                          track["title"] or label, track["artist"] or "",
                          track["duration_ms"] or 0, track["bpm"], track["key"],
                          start_ms=start_offset(track), end_trim_ms=end_trim(track, start_offset(track)),
-                         playable=not track.get("missing"))
+                         year=year_of(track.get("date")), playable=not track.get("missing"))
 
     def play_from_list(self, track: dict) -> None:
         """Double-click in the library: play that track, and queue the rest of the list after it.

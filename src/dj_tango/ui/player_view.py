@@ -91,6 +91,8 @@ class PlayerView(QWidget):
         self.zoom = 100
         self.listw.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.b_fade = QPushButton()
+        self.b_full = QPushButton()
+        self.b_full.setCheckable(True)
         self.b_open, self.b_re = QPushButton(), QPushButton()
         self.b_open.hide()
         self.b_re.hide()
@@ -109,6 +111,7 @@ class PlayerView(QWidget):
         info.setSpacing(theme.SP_S)
         info.addWidget(self.state_lbl)
         info.addStretch(1)
+        info.addWidget(self.b_full)
         info.addWidget(self.b_fade)
         lay.addWidget(self.now)
         lay.addLayout(info)
@@ -122,6 +125,8 @@ class PlayerView(QWidget):
 
         self.btn_load.clicked.connect(self.load_selected)
         self.b_fade.clicked.connect(self.ctl.fade_out)
+        self.b_full.clicked.connect(self.ctl.toggle_cortina_full)
+        self.ctl.cortina_full_changed.connect(lambda _on: self._update())
         self.b_open.clicked.connect(self._open_file)
         self.b_re.clicked.connect(self._reanalyze)
         self.listw.row_activated.connect(self._double_clicked)
@@ -138,6 +143,8 @@ class PlayerView(QWidget):
         self.btn_load.setText(tr("player.reload" if self.items else "player.load"))
         self.set_satellite_open(self.btn_satellite.isChecked())
         self.b_fade.setText(tr("player.fade"))
+        self.b_full.setText(tr("player.cortina_full"))
+        self.b_full.setToolTip(tr("player.cortina_full.tip"))
         self.b_open.setText(tr("player.open_file"))
         self.b_re.setText(tr("player.reanalyze"))
         self._build_list()
@@ -336,6 +343,10 @@ class PlayerView(QWidget):
         cur, nxt = self.ctl.current, self.ctl.upcoming
         st = self.ctl.state
         self.state_lbl.setText(tr("player.state." + st.value))
+        self.b_full.setEnabled(self.ctl.cortina_playing)
+        self.b_full.blockSignals(True)
+        self.b_full.setChecked(self.ctl.cortina_full)
+        self.b_full.blockSignals(False)
         if cur:
             self.now.setText(f"{theme.KIND_ICONS[cur.kind]} {tr('kind.' + cur.kind)}\n{cur.label}{f' ({cur.year})' if cur.year else ''}"
                              if cur.path or cur.kind else cur.label)

@@ -138,6 +138,29 @@ def test_player_cortina_auto_fade(qtbot):
     assert c.current.kind == "tango"
 
 
+def test_player_cortina_full_length(qtbot):
+    b, c = _controller(qtbot, fadeout_s=0, cortina_s=1)
+    c.load_queue([QueueItem("cortina", "c", "/c.mp3"), QueueItem("tango", "t", "/t.mp3")])
+    c.toggle_cortina_full()                      # no cortina playing yet: nothing happens
+    assert not c.cortina_full
+    c.play()
+    c.toggle_cortina_full()
+    assert c.cortina_full
+    b.position.emit(1500)                        # past the limit: the cortina keeps playing
+    assert c.current.kind == "cortina"
+    c.toggle_cortina_full()                      # clicked past the limit: fade out and move on
+    assert c.current.kind == "tango" and not c.cortina_full
+
+
+def test_player_cortina_full_resets_when_cortina_ends(qtbot):
+    b, c = _controller(qtbot, fadeout_s=0, cortina_s=1)
+    c.load_queue([QueueItem("cortina", "c", "/c.mp3"), QueueItem("tango", "t", "/t.mp3")])
+    c.play()
+    c.toggle_cortina_full()
+    b.ended.emit()                               # the cortina ends by itself
+    assert c.current.kind == "tango" and not c.cortina_full
+
+
 def test_full_ui_flow(qtbot, api, container, tracks):
     ids, _ = tracks
     tr = Translator("en")

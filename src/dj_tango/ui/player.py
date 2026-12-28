@@ -261,6 +261,7 @@ class PlayerController(QObject):
     volume_changed = pyqtSignal(float, bool)  # volume, muted
     error = pyqtSignal(str, object)          # message, QueueItem
     queue_changed = pyqtSignal()             # the queue was loaded or replaced
+    cortina_full_changed = pyqtSignal(bool)  # "play the cortina to its end" switched on / off
 
     FADE_STEP_MS = 100
 
@@ -279,6 +280,7 @@ class PlayerController(QObject):
         self.duration_ms = 0
         self.position_ms = 0
         self._armed = False
+        self.cortina_full = False           # play the current cortina to its end, past the time limit
         self.source = "single"              # "single" (one track) or "milonga"
         self.queue_tag: str | None = None   # id of the milonga the queue comes from
         self._detached = False              # current track was dropped by a reload: it plays to its end
@@ -415,6 +417,7 @@ class PlayerController(QObject):
 
     def _track_finished(self) -> None:
         """A file ended by itself (or its fade-out finished): wait the configured pause, else move on."""
+        self._set_cortina_full(False)
         if self.state in (State.PLAYING, State.FADING) and self._gap_applies():
             self._fade_timer.stop()
             self.backend.stop()
@@ -435,6 +438,7 @@ class PlayerController(QObject):
 
     def stop(self) -> None:
         self._cancel_gap()
+        self._set_cortina_full(False)
         self._fade_timer.stop()
         self._silence_timer.stop()
         self._silence_tick.stop()
@@ -475,6 +479,30 @@ class PlayerController(QObject):
         self.backend.stop()
         self.backend.set_volume(self._effective())
         self._start(self.index - 1)
+
+    def _set_cortina_full(self, on: bool) -> None:
+        if on != self.cortina_full:
+            self.cortina_full = on
+            self.cortina_full_changed.emit(on)
+
+    @property
+    def cortina_playing(self) -> bool:
+        cur = self.current
+        return bool(cur and cur.kind == "cortina" and cur.path and self.state in ACTIVE)
+
+    def toggle_cortina_full(self) -> None:
+        """Switch "play the cortina to its end" on. Switched on again after the time limit was
+        passed, it fades the cortina out and moves on; before the limit it just switches off."""
+        if not self.cortina_playing:
+            return
+        if not self.cortina_full:
+            self._set_cortina_full(True)
+            return
+        cur = self.current
+        over = self.position_ms - cur.start_ms >= self.cortina_s * 1000
+        self._set_cortina_full(False)
+        if over:
+            self.fade_out()
 
     def fade_out(self) -> None:
         if self.state != State.PLAYING:
@@ -530,6 +558,7 @@ class PlayerController(QObject):
     # -- internals ------------------------------------------------------------------
     def _start(self, idx: int) -> None:
         self._cancel_gap()
+        self._set_cortina_full(False)                 # the option only lasts for one cortina
         self._detached, self._orphan = False, None
         while idx < len(self.queue) and not self.queue[idx].playable:
             idx += 1                                  # unavailable files are listed but never played
@@ -595,7 +624,7 @@ class PlayerController(QObject):
                 return
         # a cortina track is faded when it reaches the configured duration
         if (cur and cur.kind == "cortina" and cur.path and self.state == State.PLAYING
-                and self.cortina_s > 0 and pos - cur.start_ms >= self.cortina_s * 1000):
+                and self.cortina_s > 0 and not self.cortina_full and pos - cur.start_ms >= self.cortina_s * 1000):
             self.fade_out()
 
     def _on_failed(self, msg: str) -> None:

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0
+
+- Milonga playback tab: "Play cortina to the end" toggle. While a cortina plays, it keeps playing past the time limit instead of fading out; it switches off by itself when the cortina ends. Clicked again after the limit was passed, it fades the cortina out and moves on.
+
 ## 1.8.0
 
 - The year of each track (from its date tag) is shown as `(1945)` after the title in the milonga editor list and in the Milonga playback tab (list and "now playing" card).
